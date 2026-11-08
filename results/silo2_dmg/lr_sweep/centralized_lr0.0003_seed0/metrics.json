@@ -1,0 +1,693 @@
+{
+ "metrics": {
+  "selection": {
+   "best_epoch": 10,
+   "best_val_loss": 0.9289167446846311
+  },
+  "history": [
+   {
+    "epoch": 1,
+    "val_loss": null
+   },
+   {
+    "epoch": 2,
+    "val_loss": 1.0904985213370033
+   },
+   {
+    "epoch": 3,
+    "val_loss": null
+   },
+   {
+    "epoch": 4,
+    "val_loss": 1.012226605737074
+   },
+   {
+    "epoch": 5,
+    "val_loss": null
+   },
+   {
+    "epoch": 6,
+    "val_loss": 0.9359758974532738
+   },
+   {
+    "epoch": 7,
+    "val_loss": null
+   },
+   {
+    "epoch": 8,
+    "val_loss": 1.0261673030866818
+   },
+   {
+    "epoch": 9,
+    "val_loss": null
+   },
+   {
+    "epoch": 10,
+    "val_loss": 0.9289167446846311
+   }
+  ],
+  "test_xview2_score": 0.3627697354348438,
+  "test_pooled": {
+   "loc_f1": 0.7783469842413496,
+   "damage_f1": {
+    "no-damage": 0.7298009508484165,
+    "minor-damage": 0.07772216622843767,
+    "major-damage": 0.1714961120390771,
+    "destroyed": 0.6275845487418834
+   },
+   "damage_f1_harmonic": 0.1846652002320556,
+   "score": 0.3627697354348438
+  },
+  "test_xview2_score_excl_socal_fire": 0.3657560976425876,
+  "test_per_event": {
+   "hurricane-florence": {
+    "counts": {
+     "loc_tp_fp_fn": [
+      1099289,
+      220465,
+      511504
+     ],
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       690481,
+       64205,
+       654312
+      ],
+      "minor-damage": [
+       992,
+       150184,
+       211584
+      ],
+      "major-damage": [
+       6241,
+       166018,
+       12416
+      ],
+      "destroyed": [
+       552,
+       6743,
+       506
+      ]
+     }
+    },
+    "loc_f1": 0.7502278584851224,
+    "damage_f1": {
+     "no-damage": 0.6577641405320082,
+     "minor-damage": 0.005454265543557149,
+     "major-damage": 0.06537953864526808,
+     "destroyed": 0.1321680833233569
+    },
+    "damage_f1_harmonic": 0.019259420372855492,
+    "score": 0.23854995180653557,
+    "n_images": 47,
+    "noisy": false
+   },
+   "hurricane-harvey": {
+    "counts": {
+     "loc_tp_fp_fn": [
+      4308091,
+      847787,
+      1118679
+     ],
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       2153827,
+       191245,
+       2324416
+      ],
+      "minor-damage": [
+       19960,
+       372265,
+       301953
+      ],
+      "major-damage": [
+       283274,
+       1185690,
+       221435
+      ],
+      "destroyed": [
+       186,
+       22908,
+       7047
+      ]
+     }
+    },
+    "loc_f1": 0.8141801560441205,
+    "damage_f1": {
+     "no-damage": 0.6313139580980799,
+     "minor-damage": 0.055899560029014,
+     "major-damage": 0.28705261712553193,
+     "destroyed": 0.012266297358789197
+    },
+    "damage_f1_harmonic": 0.03828699339981161,
+    "score": 0.2710549421931043,
+    "n_images": 41,
+    "noisy": false
+   },
+   "hurricane-matthew": {
+    "counts": {
+     "loc_tp_fp_fn": [
+      168605,
+      78076,
+      85384
+     ],
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       21364,
+       35903,
+       30802
+      ],
+      "minor-damage": [
+       11481,
+       4834,
+       126129
+      ],
+      "major-damage": [
+       1781,
+       42822,
+       19983
+      ],
+      "destroyed": [
+       12867,
+       32512,
+       15466
+      ]
+     }
+    },
+    "loc_f1": 0.6735174865679989,
+    "damage_f1": {
+     "no-damage": 0.3904489504993923,
+     "minor-damage": 0.14917654701965244,
+     "major-damage": 0.05367125227899408,
+     "destroyed": 0.34911547644888213
+    },
+    "damage_f1_harmonic": 0.13003671142655066,
+    "score": 0.2930809439689851,
+    "n_images": 38,
+    "noisy": false
+   },
+   "hurricane-michael": {
+    "counts": {
+     "loc_tp_fp_fn": [
+      3121664,
+      1197303,
+      1110007
+     ],
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       1904554,
+       651688,
+       918371
+      ],
+      "minor-damage": [
+       83446,
+       177999,
+       705439
+      ],
+      "major-damage": [
+       76503,
+       187618,
+       495526
+      ],
+      "destroyed": [
+       7034,
+       25775,
+       20376
+      ]
+     }
+    },
+    "loc_f1": 0.7301593167667723,
+    "damage_f1": {
+     "no-damage": 0.7081222798994714,
+     "minor-damage": 0.15889482353165196,
+     "major-damage": 0.1829886982000837,
+     "destroyed": 0.233613975655524
+    },
+    "damage_f1_harmonic": 0.22921386773703029,
+    "score": 0.3794975024459528,
+    "n_images": 44,
+    "noisy": false
+   },
+   "mexico-earthquake": {
+    "counts": {
+     "loc_tp_fp_fn": [
+      3654778,
+      1137632,
+      682086
+     ],
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       3493584,
+       14618,
+       824559
+      ],
+      "minor-damage": [
+       0,
+       16573,
+       14131
+      ],
+      "major-damage": [
+       0,
+       54634,
+       1925
+      ],
+      "destroyed": [
+       0,
+       74232,
+       0
+      ]
+     }
+    },
+    "loc_f1": 0.8006722111747331,
+    "damage_f1": {
+     "no-damage": 0.8927753632123296,
+     "minor-damage": 0.0,
+     "major-damage": 0.0,
+     "destroyed": 0.0
+    },
+    "damage_f1_harmonic": 1.3333328355107018e-06,
+    "score": 0.24020259668540478,
+    "n_images": 16,
+    "noisy": true
+   },
+   "midwest-flooding": {
+    "counts": {
+     "loc_tp_fp_fn": [
+      1191847,
+      284530,
+      737826
+     ],
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       1007720,
+       9011,
+       868507
+      ],
+      "minor-damage": [
+       1604,
+       34717,
+       23305
+      ],
+      "major-damage": [
+       8740,
+       101147,
+       1318
+      ],
+      "destroyed": [
+       1154,
+       25218,
+       4689
+      ]
+     }
+    },
+    "loc_f1": 0.699841164985834,
+    "damage_f1": {
+     "no-damage": 0.6966710197659282,
+     "minor-damage": 0.05239261799771354,
+     "major-damage": 0.1457334611697028,
+     "destroyed": 0.0716436442650939
+    },
+    "damage_f1_harmonic": 0.09675563316846177,
+    "score": 0.2776812927136734,
+    "n_images": 36,
+    "noisy": false
+   },
+   "palu-tsunami": {
+    "counts": {
+     "loc_tp_fp_fn": [
+      2601308,
+      489422,
+      375099
+     ],
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       2228171,
+       25909,
+       408563
+      ],
+      "minor-damage": [
+       0,
+       46446,
+       0
+      ],
+      "major-damage": [
+       11887,
+       65645,
+       31940
+      ],
+      "destroyed": [
+       109479,
+       7065,
+       60314
+      ]
+     }
+    },
+    "loc_f1": 0.857507585538286,
+    "damage_f1": {
+     "no-damage": 0.9111657077942444,
+     "minor-damage": 0.0,
+     "major-damage": 0.19589812045254162,
+     "destroyed": 0.7646863660651609
+    },
+    "damage_f1_harmonic": 3.999969960681096e-06,
+    "score": 0.25725507564045824,
+    "n_images": 18,
+    "noisy": true
+   },
+   "santa-rosa-wildfire": {
+    "counts": {
+     "loc_tp_fp_fn": [
+      3154053,
+      1274018,
+      452262
+     ],
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       1044603,
+       9803,
+       2212150
+      ],
+      "minor-damage": [
+       0,
+       561319,
+       8615
+      ],
+      "major-damage": [
+       11890,
+       1178546,
+       50014
+      ],
+      "destroyed": [
+       238115,
+       109167,
+       38388
+      ]
+     }
+    },
+    "loc_f1": 0.7851385283206458,
+    "damage_f1": {
+     "no-damage": 0.4846042560712792,
+     "minor-damage": 0.0,
+     "major-damage": 0.018988453614833034,
+     "destroyed": 0.7634521509815081
+    },
+    "damage_f1_harmonic": 3.999775875827434e-06,
+    "score": 0.23554435833930681,
+    "n_images": 38,
+    "noisy": false
+   },
+   "socal-fire": {
+    "counts": {
+     "loc_tp_fp_fn": [
+      364768,
+      444084,
+      153659
+     ],
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       239073,
+       58,
+       221629
+      ],
+      "minor-damage": [
+       0,
+       32694,
+       0
+      ],
+      "major-damage": [
+       0,
+       51205,
+       0
+      ],
+      "destroyed": [
+       23453,
+       4667,
+       11158
+      ]
+     }
+    },
+    "loc_f1": 0.5496478133082796,
+    "damage_f1": {
+     "no-damage": 0.6832287131358481,
+     "minor-damage": 0.0,
+     "major-damage": 0.0,
+     "destroyed": 0.7477323811193828
+    },
+    "damage_f1_harmonic": 1.999997198992251e-06,
+    "score": 0.16489574399052317,
+    "n_images": 110,
+    "noisy": false
+   }
+  },
+  "noisy_events": [
+   "mexico-earthquake",
+   "palu-tsunami"
+  ],
+  "reporting": {
+   "headline": "test_xview2_score (official definition, TP/FP/FN pooled over all test images)",
+   "noisy_rule": "< 20 test pairs",
+   "sensitivity_excluded": [
+    "socal-fire"
+   ]
+  },
+  "heldout": {
+   "guatemala-volcano": {
+    "counts": {
+     "loc_tp_fp_fn": [
+      293225,
+      107942,
+      117578
+     ],
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       201748,
+       1019,
+       123272
+      ],
+      "minor-damage": [
+       948,
+       20621,
+       4477
+      ],
+      "major-damage": [
+       76,
+       11306,
+       2684
+      ],
+      "destroyed": [
+       5054,
+       4139,
+       6113
+      ]
+     }
+    },
+    "loc_f1": 0.7222557483650874,
+    "damage_f1": {
+     "no-damage": 0.7645053781165508,
+     "minor-damage": 0.07023783062902868,
+     "major-damage": 0.01074812614905954,
+     "destroyed": 0.49646365422396854
+    },
+    "damage_f1_harmonic": 0.036169559430351536,
+    "score": 0.2419954161107723,
+    "n_images": 18
+   }
+  },
+  "heldout_xview2_score": 0.2419954161107723,
+  "class_weights": [
+   0.3572183847427368,
+   2.3585710525512695,
+   1.8118724822998047,
+   4.450550079345703
+  ],
+  "class_pixel_counts": {
+   "hurricane-florence": [
+    2437914,
+    172946,
+    1135702,
+    42575
+   ],
+   "hurricane-harvey": [
+    15501458,
+    4095862,
+    10903772,
+    231227
+   ],
+   "hurricane-matthew": [
+    991270,
+    2873072,
+    876184,
+    428172
+   ],
+   "hurricane-michael": [
+    13136583,
+    5728466,
+    3551483,
+    573441
+   ],
+   "mexico-earthquake": [
+    25054944,
+    158034,
+    24414,
+    3806
+   ],
+   "midwest-flooding": [
+    6347990,
+    95049,
+    138883,
+    37231
+   ],
+   "palu-tsunami": [
+    10352545,
+    912,
+    531557,
+    2014438
+   ],
+   "santa-rosa-wildfire": [
+    5688738,
+    71155,
+    39318,
+    2850614
+   ],
+   "socal-fire": [
+    8015571,
+    60945,
+    55011,
+    843753
+   ]
+  },
+  "stage1_source": {
+   "stage1_metrics": "C:\\dev\\UrbanFL-gpu\\results\\silo2_loc\\centralized_seed0\\metrics.json",
+   "best_model": "C:\\data\\checkpoints\\silo2_loc\\centralized_seed0_112dab9\\best_model.pt",
+   "training_commit": "112dab99e615bfade73279911c7150130952be77"
+  },
+  "timing": {
+   "wall_s": 2084.7262340999987,
+   "data_wait_s": 31.319967299808923,
+   "compute_s": 1615.7655694000532
+  },
+  "checkpoint_dir": "C:\\data\\checkpoints\\silo2_dmg\\sweep_lr0.0003_seed0_c47923f",
+  "protocol": {
+   "optimizer": "AdamW(lr = lr-sweep choice, betas = (0.9, 0.999), eps = 1e-8, weight_decay = 1e-4) with an AMP GradScaler; identical for centralized, local-only and every FedAvg client",
+   "optimizer_state_centralized_and_local_only": "kept across epochs (one continuous run per model)",
+   "optimizer_state_fedavg": "reset every round: each client builds a fresh AdamW (and AMP GradScaler) from the broadcast global weights at the start of every round; Adam moment estimates are client-local, never communicated and never carried across rounds (they would describe a model the client no longer has)",
+   "batchnorm_aggregation_fedavg": "BatchNorm running_mean / running_var are float buffers and are averaged with the same sample-size weights as the parameters (the global model is evaluated with these averaged statistics); num_batches_tracked (int64) is not averaged: the maximum across clients is kept, still int64. It is unused because every BatchNorm layer has momentum set (asserted). Note: averaging running_var ignores between-client differences in the means; FedBN (client-local BN) is a possible alternative, not used here.",
+   "aggregation_weights_fedavg": "client train-set size (number of pairs)",
+   "init": "each method from its own stage-1 weights (see module docstring); new head seeded with the run seed",
+   "class_weights": {
+    "rule": "models.class_weights_from_counts on damage-pixel counts of the training split (Silo 1 rule), capped at 10",
+    "centralized": "pooled counts",
+    "fedavg_and_fedavg_ft": "federated sum of client 4-bin pixel histograms",
+    "local_only": "own counts (absent classes weight 0)"
+   },
+   "fedavg_ft_optimizer": "fresh AdamW per client, lr = sweep lr; loss weights = federated weights",
+   "validation": "every 2 epochs (centralized, local_only, fedavg_ft, lr sweep) or rounds (fedavg) and always the final one; checkpoint selection only among validated epochs / rounds. fedavg_ft also validates its start model (epoch 0), so with FT_EPOCHS = 2 its candidates are epochs 0 and 2",
+   "resume_signature": "method, client, seed, lr, epochs / rounds, start-weights path + SHA-256, commit; a resume refuses any checkpoint whose signature differs"
+  },
+  "training_git": {
+   "commit": "c47923f95d3d6c1ca48f30a7181191f15c51cbec",
+   "dirty": false
+  }
+ },
+ "seed": 0,
+ "config": {
+  "encoder": "resnet18",
+  "pretrained": "ImageNet",
+  "crop": 512,
+  "batch_size": 4,
+  "eval_batch_size": 2,
+  "amp": true,
+  "num_workers": 4,
+  "weight_decay": 0.0001,
+  "ckpt_every_steps": 200,
+  "split": "spatial_block",
+  "checkpoint_retention": "resume checkpoints deleted once a run completes; best_model.pt kept",
+  "model": "SiameseDamageNet(stage-1 UNetResNet body shared pre/post, 1x1 head on 64 ch)",
+  "loss": "class-weighted cross-entropy on scored building pixels (background, un-classified ignored)",
+  "train_pairs": "pairs with >= 1 classified building",
+  "protocol": {
+   "optimizer": "AdamW(lr = lr-sweep choice, betas = (0.9, 0.999), eps = 1e-8, weight_decay = 1e-4) with an AMP GradScaler; identical for centralized, local-only and every FedAvg client",
+   "optimizer_state_centralized_and_local_only": "kept across epochs (one continuous run per model)",
+   "optimizer_state_fedavg": "reset every round: each client builds a fresh AdamW (and AMP GradScaler) from the broadcast global weights at the start of every round; Adam moment estimates are client-local, never communicated and never carried across rounds (they would describe a model the client no longer has)",
+   "batchnorm_aggregation_fedavg": "BatchNorm running_mean / running_var are float buffers and are averaged with the same sample-size weights as the parameters (the global model is evaluated with these averaged statistics); num_batches_tracked (int64) is not averaged: the maximum across clients is kept, still int64. It is unused because every BatchNorm layer has momentum set (asserted). Note: averaging running_var ignores between-client differences in the means; FedBN (client-local BN) is a possible alternative, not used here.",
+   "aggregation_weights_fedavg": "client train-set size (number of pairs)",
+   "init": "each method from its own stage-1 weights (see module docstring); new head seeded with the run seed",
+   "class_weights": {
+    "rule": "models.class_weights_from_counts on damage-pixel counts of the training split (Silo 1 rule), capped at 10",
+    "centralized": "pooled counts",
+    "fedavg_and_fedavg_ft": "federated sum of client 4-bin pixel histograms",
+    "local_only": "own counts (absent classes weight 0)"
+   },
+   "fedavg_ft_optimizer": "fresh AdamW per client, lr = sweep lr; loss weights = federated weights",
+   "validation": "every 2 epochs (centralized, local_only, fedavg_ft, lr sweep) or rounds (fedavg) and always the final one; checkpoint selection only among validated epochs / rounds. fedavg_ft also validates its start model (epoch 0), so with FT_EPOCHS = 2 its candidates are epochs 0 and 2",
+   "resume_signature": "method, client, seed, lr, epochs / rounds, start-weights path + SHA-256, commit; a resume refuses any checkpoint whose signature differs"
+  },
+  "epochs": 10,
+  "method": "centralized",
+  "lr": 0.0003,
+  "split_file": "data/splits/silo2_seed0.json"
+ },
+ "split_sizes": {
+  "hurricane-florence": {
+   "train": 214,
+   "train_before_building_filter": 217,
+   "val": 53,
+   "test": 47
+  },
+  "hurricane-harvey": {
+   "train": 220,
+   "train_before_building_filter": 226,
+   "val": 42,
+   "test": 41
+  },
+  "hurricane-matthew": {
+   "train": 153,
+   "train_before_building_filter": 159,
+   "val": 34,
+   "test": 38
+  },
+  "hurricane-michael": {
+   "train": 247,
+   "train_before_building_filter": 249,
+   "val": 46,
+   "test": 44
+  },
+  "mexico-earthquake": {
+   "train": 88,
+   "train_before_building_filter": 88,
+   "val": 17,
+   "test": 16
+  },
+  "midwest-flooding": {
+   "train": 178,
+   "train_before_building_filter": 186,
+   "val": 37,
+   "test": 36
+  },
+  "palu-tsunami": {
+   "train": 76,
+   "train_before_building_filter": 77,
+   "val": 17,
+   "test": 18
+  },
+  "santa-rosa-wildfire": {
+   "train": 150,
+   "train_before_building_filter": 152,
+   "val": 32,
+   "test": 38
+  },
+  "socal-fire": {
+   "train": 276,
+   "train_before_building_filter": 361,
+   "val": 136,
+   "test": 110
+  }
+ },
+ "runtime_s": 2229.247,
+ "git": {
+  "commit": "c47923f95d3d6c1ca48f30a7181191f15c51cbec",
+  "dirty": false
+ },
+ "written_at": "2026-11-07T08:52:21",
+ "python": "3.11.9"
+}
