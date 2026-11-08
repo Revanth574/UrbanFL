@@ -13,7 +13,15 @@ Status labels:
 - **to verify**: from prior knowledge; the source was unreachable from here or not yet checked.
 - **pending**: needs the feasibility script.
 
-Showcase events: **palu-tsunami** (Sulawesi, 2018-09-28) and **hurricane-michael** (Florida panhandle, 2018-10-10).
+Showcase events (decision of 2026-11-08):
+
+- **palu-tsunami** (Sulawesi, 2018-09-28; earthquake + tsunami). **It has no text layer:** no HumAID tweets exist for
+  this event, and this is stated wherever Palu results appear.
+- **The hurricane: harvey, florence or michael**, chosen by the evidence comparison in section 7. hurricane-michael
+  stays the working choice until the user confirms a switch.
+
+External files are recorded in `docs/EXTERNAL_DATA.md` and `docs/external_data_manifest.json` (SHA-256, URL, access
+date, licence), and stored under `C:\data\external\`.
 
 ## 1. Design
 
@@ -95,13 +103,21 @@ hospitals (OSM / HIFLD) + ambulance & fire stations ──> hospital-aware dispa
 | HIFLD Open Hospitals (archived, DataLumos, DOI 10.3886/E239108V1) | — | to load | BEDS, TRAUMA (level I–V), HELIPAD (Y/N), STATUS, TYPE per HIFLD metadata | The DOI resolves to DataLumos project 239108; the files and the field list need a download (your approval) |
 | Missing everywhere | ambulance fleet sizes, real-time bed occupancy, staff on duty | | | → labelled assumptions |
 
-### 3.4 Casualty model
+### 3.4 Medical demand model (decision of 2026-11-08)
 
-| Item | Finding | Status |
-|---|---|---|
-| FEMA Hazus earthquake casualty model | Indoor casualty rates by model building type and structural damage state (slight / moderate / extensive / complete, plus collapse), at 4 injury severity levels, for 3 times of day. FEMA documentation is public | to verify (table numbers and the manual version; the PDF not yet retrieved) |
-| Applicability | Palu: shaking damage, a direct fit, with the building type assumed (xBD has no building type). Michael: Hazus Hurricane does not, to our knowledge, estimate casualties; using the earthquake rates for wind damage is an **assumption, labelled** | to verify |
-| Mapping xBD → Hazus states | no-damage → none; minor → slight; major → extensive; destroyed → complete. An **assumption, labelled** | — |
+| Event | Demand model | Source | Status |
+|---|---|---|---|
+| Palu | **Casualties** from the Hazus earthquake indoor casualty rates, by structural damage state (slight / moderate / extensive / complete) and 4 injury severity levels | FEMA Hazus 6.1 Earthquake Model Technical Manual (July 2024), downloaded (manifest), public domain | The table is extracted once the GPU jobs finish (PDF parsing needs Python) |
+| Hurricane | **People needing assistance or evacuation from damaged residential buildings.** No casualty rates, and earthquake rates are **not** borrowed. Demand = occupants × P(needs assistance \| damage state), for residential buildings only | Occupants: population data or an assumed occupancy. P(assist \| state): an **assumption, labelled** | — |
+
+- **Mapping xBD → Hazus states (Palu).** no-damage → none; minor → slight; major → extensive; destroyed → complete.
+  This is an **assumption, labelled**. xBD has no building type, so one regional default type is assumed and labelled.
+- **Sensitivity rule** (applies to every assumed parameter: the casualty-rate scaling, occupants per building,
+  P(assist | state), fleet sizes, hospital capacity defaults, the road impairment rule, travel speeds):
+  - each parameter is run at **×0.5 and ×2** of its default, one at a time, with everything else at default;
+  - a planner conclusion (e.g. "method A has lower regret than method B") is reported **only if it holds at the
+    default and at both ends for every assumed parameter**;
+  - otherwise it is reported as "not robust to parameter X", with the range shown.
 
 ### 3.5 Text (decides phase D)
 
@@ -110,7 +126,30 @@ hospitals (OSM / HIFLD) + ambulance & fire stations ──> hospital-aware dispa
 | HumAID event list (19 events, 2016–2019) | From the paper: Ecuador EQ 2016, Canada wildfires 2016, Italy EQ 2016, Kaikoura EQ 2016, Hurricane Matthew 2016, Sri Lanka floods 2017, Hurricanes Harvey / Irma / Maria 2017, Mexico EQ 2017, Maryland floods 2018, Greece wildfires 2018, Kerala floods 2018, Hurricane Florence 2018, California wildfires 2018, Cyclone Idai 2019, Midwestern US floods 2019, Hurricane Dorian 2019, Pakistan EQ 2019 | to verify (crisisnlp.qcri.org did not resolve from here; the HF cards list only event types; the list comes from the paper, from memory) |
 | Overlap with xBD events | hurricane-matthew, hurricane-harvey, hurricane-florence, mexico-earthquake and midwest-flooding appear in both. **palu-tsunami and hurricane-michael do not** | depends on the row above |
 | Licence | CC BY-NC(-SA) 4.0. The HF mirrors disagree between NC and NC-SA; check the Dataverse record | to verify |
-| Consequence | For the showcase events, same-event tweets from HumAID are not available. Options: (a) place-name geocoding of tweets from another source covering Palu or Michael (to search); (b) run the text-on-map demo on an overlapping event (e.g. Harvey or Florence) and keep Palu/Michael for imagery and hazard. Decided once the list is verified | open |
+| Consequence | Palu has no text layer (decided). For the hurricane, same-event HumAID tweets exist only if Harvey or Florence is chosen (section 7) | decided for Palu; hurricane pending section 7 |
+| Access | `HumAID_data_v1.0.tar.gz` (80,181,888 B) needs the Dataverse terms accepted in a browser: a manual download | manual |
+
+**Label mapping HumAID → Silo 1 (CrisisNLP, 9 classes).** This is a draft, checked against the label set in the
+downloaded files before use:
+
+| HumAID label | Silo 1 label | Note |
+|---|---|---|
+| caution_and_advice | caution_and_advice | 1:1 |
+| displaced_people_and_evacuations | displaced_people_and_evacuations | 1:1 |
+| infrastructure_and_utility_damage | infrastructure_and_utilities_damage | 1:1 (name differs) |
+| injured_or_dead_people | injured_or_dead_people | 1:1 |
+| missing_or_found_people | missing_trapped_or_found_people | 1:1 (Silo 1 also includes "trapped") |
+| not_humanitarian | not_related_or_irrelevant | 1:1 in intent |
+| other_relevant_information | other_useful_information | 1:1 in intent |
+| sympathy_and_support | sympathy_and_emotional_support | 1:1 |
+| rescue_volunteering_or_donation_effort | donation_needs_or_offers_or_volunteering_services | Partial: HumAID also puts rescue here. The rescue share is reported |
+| requests_or_urgent_needs | — | No Silo 1 class. Excluded from scoring, count reported |
+| dont_know_cant_judge | — | Excluded, count reported |
+
+**Applying Silo 1 to the chosen event's HumAID tweets is an unseen-disaster test.** The event and the annotation
+campaign are both new, and the models were trained on CrisisNLP 2013–2015 events. It is reported under that name, with
+macro-F1 on the mapped classes, the excluded counts, and the in-distribution and unseen-disaster (leave-one-event-out)
+Silo 1 numbers for context.
 
 ## 4. Real vs simulated inputs
 
@@ -122,18 +161,41 @@ hospitals (OSM / HIFLD) + ambulance & fire stations ──> hospital-aware dispa
 | Roads | OSM (pre-event snapshot) | Edge impairment rule near damaged buildings or in the hazard footprint |
 | Exposure | Population grid or census (if adopted) | Occupants per building if no population data |
 | Facilities | OSM locations; HIFLD fields for Michael | Missing beds / trauma level / fleet sizes → stated defaults |
-| Casualties | Rates from a cited table | Mapping xBD states → Hazus states; building type; time of day; patient realisation (seeded RNG) |
+| Medical demand | Palu: Hazus earthquake casualty rates (cited) | Palu: the xBD → Hazus state mapping, building type, time of day. Hurricane: P(needs assistance / evacuation \| damage state) for residential buildings, and occupancy. Both: patient realisation (seeded RNG). Every one of these is run at ×0.5 and ×2 |
 | Incident timing (replay) | Event time, imagery and tweet timestamps where real | Patient arrival times within the horizon |
 
 ## 5. Assumptions (all labelled in outputs)
 
-1. Hazus casualty rates apply to xBD damage states via the mapping in 3.4, with one assumed building type per region.
+1. Palu only: Hazus earthquake casualty rates apply to xBD damage states via the mapping in 3.4, with one assumed
+   building type. The hurricane uses an assistance / evacuation demand model, never earthquake rates. Every assumed
+   parameter is run at ×0.5 and ×2, and conclusions must hold across that range (3.4).
 2. Patients are realised once per building from the expected casualties (seeded) and shared across all methods.
 3. Ambulance fleet size per station and hospital capacity are defaults where no real field exists.
 4. Road travel speeds come from OSM `maxspeed` or the road class. Edges next to destroyed or major-damage buildings, or
    inside a hazard threshold, are slowed or closed by a stated rule.
 5. The planning horizon is 72 h with no new resources arriving (the scenario boundary).
 6. The OSM snapshot date is recorded. Present-day OSM is not the 2018 network; this is a stated limitation.
+
+## 7. Hurricane event choice: harvey vs florence vs michael (evidence from the feasibility script)
+
+`experiments/silo3_feasibility.py` fills this table. No switch away from michael happens until the user confirms.
+
+| Criterion | harvey | florence | michael |
+|---|---|---|---|
+| xBD test pairs and buildings (split seeds 0–2), damage mix (no / minor / major / destroyed) | pending | pending | pending |
+| HumAID tweets for the event; label distribution after the mapping | pending (needs the manual HumAID download) | pending | none (not in HumAID) |
+| HIFLD hospitals within the region; share with BEDS / TRAUMA filled (snapshot 2024-06-30) | pending (manual HIFLD download) | pending | pending |
+| OSM drivable road km; share of xBD buildings within 100 m / 250 m of a drivable road; facility counts | pending | pending | pending |
+| Hazard data | USGS STN high-water marks (count within the region) | USGS STN high-water marks | HURDAT2 track + 34/50/64-kt radii; Rmax from EBTRK (downloaded) |
+| Hazard type vs xBD damage | flooding (rain / surge) | flooding | wind + surge |
+
+Recommendation rule (stated before the numbers):
+- prefer the event with a text layer (HumAID tweets);
+- adequate xBD test size, with all 4 damage classes present;
+- real hospital fields;
+- usable hazard data aligned with the tiles.
+
+Ties are broken by the share of destroyed + major damage, since that drives planner demand.
 
 ## 6. Next steps (when free commit memory > 3 GB; no planner code before approval)
 
