@@ -132,6 +132,51 @@ All 13 steps finished on the first attempt, and the summary step exited with 0. 
 So FedAvg+FT and local-only, which tie at the top, differ in both their starting model and their class weights.
 FedAvg+FT reaches the same score with pooled weights.
 
+## Pre-registered follow-ups: results (split seed 0, sensitivity / diagnostics)
+
+All four ran from commit 28d34f1 with a clean tree, as `silo2_campaign --post`, finishing 2026-11-08 15:09. Results
+are in `results/silo2_dmg/` under `lr_sweep/edge_check.json`, `sensitivity/` and `diagnostics/D1_seed0/`. **The
+30-round, lr 1e-4 headline is unchanged.**
+
+### Grid-edge check: done
+
+lr 3e-5 reached a best val loss of 1.0055, against a threshold of 0.8902 (0.9202 − 0.03). **lr 1e-4 is kept.**
+
+### Sensitivity of FedAvg (test, official xView2 score)
+
+| Run | Score | Damage harmonic mean | minor F1 | Selected round |
+|---|---|---|---|---|
+| FedAvg headline (30 rounds, lr 1e-4) | 0.253 | 0.021 | 0.006 | 30 |
+| S1: 60 rounds, lr 1e-4 | 0.286 | 0.069 | 0.023 | 60 (the last) |
+| S2: 30 rounds, lr 3e-4 | 0.238 | 0.000 | 0.000 | 28 |
+| Reference: centralized / FedAvg+FT (campaign, seed 0) | 0.482 / 0.576 | 0.355 / 0.473 | 0.185 / 0.312 | — |
+
+### D1 diagnostics
+
+D1 recomputed both committed test scores exactly from the saved models: 0.4820 (centralized) and 0.2526 (FedAvg).
+
+| | Centralized | FedAvg |
+|---|---|---|
+| Mean softmax on true-major pixels (no / minor / major / destroyed) | 0.31 / 0.18 / **0.39** / 0.11 | **0.53** / 0.18 / 0.18 / 0.11 |
+| Mean softmax on true-minor pixels | 0.46 / **0.25** / 0.21 / 0.07 | **0.60** / 0.18 / 0.14 / 0.08 |
+| True-major pixels predicted major / no-damage | 457,179 / 274,704 | 76,408 / 789,059 |
+| Val-fitted offsets (minor / major / destroyed; none at the grid edge) | +0.5 / −0.25 / −0.75 | +0.75 / +0.5 / −0.25 |
+| Test score without → with offsets | 0.482 → 0.522 | 0.253 → 0.373 |
+
+### Interpretation (seed 0 only; sensitivity / diagnostics, not headline)
+
+- **FedAvg's damage head is biased toward no-damage.** On true-minor and true-major pixels, FedAvg puts most of its
+  probability on no-damage (0.60 and 0.53). Centralized puts the most probability on the correct class for true-major
+  pixels.
+- **It is also less discriminative.** With offsets fitted on validation only, FedAvg rises from 0.253 to 0.373 but
+  stays below centralized even without offsets (0.482). Its classes are separated less well, not just shifted.
+- **Post-hoc offsets recover about half of the gap to centralized.** They add 0.120 of the 0.229 difference.
+- **Local fine-tuning recovers all of it.** FedAvg+FT (0.576) exceeds centralized (0.482) at seed 0, and over seeds
+  0–2 it is 0.575 ± 0.007 against centralized's 0.426 ± 0.049.
+- **More rounds help slightly** (S1: +0.033, and val loss was still improving at round 60). **A higher lr hurts** (S2:
+  −0.015, and minor F1 drops to 0).
+- One seed only. These runs explain the headline FedAvg result; they do not replace it.
+
 ## A1: class-weight ablation (post-hoc)
 
 Proposed on 2026-11-08 **after seeing the three-seed results**, so it is post-hoc, not pre-registered. The rule,

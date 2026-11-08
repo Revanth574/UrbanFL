@@ -25,7 +25,7 @@ $items = @(
 # HumAID, QCRI's own per-event Hugging Face copy, pinned to one commit (public, not gated). Card licence: header
 # 'cc-by-nc-sa-4.0', text 'cc-by-nc-4.0' (inconsistent; the stricter CC BY-NC-SA 4.0 is applied: non-commercial, share-alike).
 $HfSha = "2e7ea23332006f075068b90d401b178d847b447a"
-$HfLic = "QCRI/HumAID-events @ $HfSha (Hugging Face, public). Card states cc-by-nc-sa-4.0 (header) and cc-by-nc-4.0 (text); CC BY-NC-SA 4.0 applied. Cite Alam et al., ICWSM 2021."
+$HfLic = "CC BY-NC-SA 4.0 (applied: the stricter of the two statements on the dataset card, which says cc-by-nc-sa-4.0 in its header and cc-by-nc-4.0 in its text). Source: QCRI/HumAID-events @ $HfSha (Hugging Face, public). Non-commercial, share-alike, attribution: cite Alam et al., ICWSM 2021. Tweet texts stay outside the repo."
 $HumaidEvents = @("california_wildfires_2018", "canada_wildfires_2016", "cyclone_idai_2019", "ecuador_earthquake_2016",
     "greece_wildfires_2018", "hurricane_dorian_2019", "hurricane_florence_2018", "hurricane_harvey_2017", "hurricane_irma_2017",
     "hurricane_maria_2017", "hurricane_matthew_2016", "italy_earthquake_aug_2016", "kaikoura_earthquake_2016",
