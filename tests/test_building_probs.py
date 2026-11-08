@@ -24,6 +24,9 @@ def test_building_probs_are_pixel_means_and_agree_with_the_records(tmp_path):
     ref = _building_records(p, ((probs.argmax(0) + 1) * lp).astype(np.int64), lp)
     assert got["uid"] == ref["uid"] and got["true"] == ref["true"] and got["n_px"] == ref["n_px"]
     assert [round(f, 3) for f in got["frac_localised"]] == ref["frac_localised"]
+    for n in (16, 48, 160, 2000):                          # .xxx5 boundaries: float32 like the records, not float64
+        for k in range(n + 1):
+            assert round(float(np.float32(k) / np.float32(n)), 3) == round(float(np.float32(np.r_[np.ones(k), np.zeros(n - k)].astype(np.float32).mean())), 3)
     from src.fl.xbd_data import building_instances, post_buildings
     inst = building_instances(post_buildings(p), (12, 12))
     for k in range(2):

@@ -146,7 +146,8 @@ def _building_probs(label_path: Path, probs: np.ndarray, lp: np.ndarray) -> dict
         out["uid"].append(b["uid"])
         out["true"].append(b["subtype"])
         out["n_px"].append(int(n_px[k]))
-        out["frac_localised"].append(float(loc[k] / n_px[k]) if n_px[k] else 0.0)
+        # float32 division, the same value _building_records gets from a float32 mean of the 0/1 mask
+        out["frac_localised"].append(float(np.float32(loc[k]) / np.float32(n_px[k])) if n_px[k] else 0.0)
         out["probs"].append((sums[k] / n_px[k]).tolist() if n_px[k] else [float("nan")] * probs.shape[0])
     return out
 
