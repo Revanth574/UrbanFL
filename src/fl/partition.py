@@ -29,9 +29,15 @@ import numpy as np
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CRISISNLP_ROOT = (REPO_ROOT / "data" / "real" / "CrisisNLP_labeled_data_crowdflower_v2"
-                  / "CrisisNLP_labeled_data_crowdflower")
 SPLITS_DIR = REPO_ROOT / "data" / "splits"
+
+
+def crisisnlp_root() -> Path:
+    """The CrisisNLP CrowdFlower v2 folder (one sub-folder per event with its *_labeled_data.tsv). Tweet texts may not
+    be redistributed (QCRI terms: keep the contents confidential; tweet IDs may be shared), so they live OUTSIDE the
+    repository: set URBANFL_CRISISNLP_ROOT or "crisisnlp_root" in ~/.urbanfl/paths.json (src/fl/config.py)."""
+    from src.fl.config import data_path
+    return data_path("crisisnlp_root")
 
 # D1: epidemic events use a disease-specific 8-label taxonomy that does not overlap the humanitarian set.
 EXCLUDED_EVENTS = ("2014_ebola_cf", "2014_Middle_East_Respiratory_Syndrome_en")
@@ -80,8 +86,9 @@ def normalize_text(text: str) -> str:
     return _WHITESPACE.sub(" ", t.lower()).strip()
 
 
-def load_events(root: Path = CRISISNLP_ROOT) -> tuple[pd.DataFrame, dict]:
+def load_events(root: Path | None = None) -> tuple[pd.DataFrame, dict]:
     """Load all humanitarian-taxonomy events. Returns (df[tweet_id, event, text, label, y], stats)."""
+    root = crisisnlp_root() if root is None else Path(root)
     frames = []
     for tsv in sorted(root.glob("*/*.tsv")):
         df = pd.read_csv(tsv, sep="\t", dtype=str, quoting=3, encoding="utf-8")
@@ -178,7 +185,7 @@ class Partition:
         return {c: {s: len(ids) for s, ids in parts.items()} for c, parts in self.clients.items()}
 
 
-def build_partition(seed: int, root: Path = CRISISNLP_ROOT) -> Partition:
+def build_partition(seed: int, root: Path | None = None) -> Partition:
     df, load_stats = load_events(root)
     df, dedup_stats = deduplicate(df)
 
@@ -213,7 +220,7 @@ def save_partition(part: Partition) -> Path:
     return path
 
 
-def load_partition(seed: int, root: Path = CRISISNLP_ROOT) -> Partition:
+def load_partition(seed: int, root: Path | None = None) -> Partition:
     """Load the saved split for `seed` (creating it on first use) and re-attach texts/labels from the TSVs."""
     path = split_path(seed)
     if not path.exists():
