@@ -179,17 +179,77 @@ Silo 1 numbers for context.
 
 ## 7. Hurricane event choice: harvey vs florence vs michael (evidence from the feasibility script)
 
-`experiments/silo3_feasibility.py` fills this table. No switch away from michael happens until the user confirms.
+Filled from `results/silo3_feasibility/feasibility/metrics.json` (commit c953fd6, clean tree, run 2026-11-09). No
+switch away from michael happens until the user confirms.
 
 | Criterion | harvey | florence | michael |
 |---|---|---|---|
-| xBD test pairs and buildings (split seeds 0–2), damage mix (no / minor / major / destroyed) | pending | pending | pending |
-| HumAID tweets for the event (QCRI/HumAID-events; the dataset card reports train/dev/test; the measured count comes from the script) | card: 6,378 / 929 / 1,805; measured: pending | card: 4,384 / 639 / 1,241; measured: pending | none (not in HumAID) |
-| HumAID label distribution after the mapping | pending (script; data downloaded) | pending | — |
-| HIFLD hospitals within the region; share with BEDS / TRAUMA filled (snapshot 2024-06-30; file in place, see manifest) | pending (script) | pending | pending |
-| OSM drivable road km; share of xBD buildings within 100 m / 250 m of a drivable road; facility counts | pending | pending | pending |
-| Hazard data | USGS STN high-water marks (count within the region) | USGS STN high-water marks | HURDAT2 track + 34/50/64-kt radii; Rmax from EBTRK (downloaded) |
-| Hazard type vs xBD damage | flooding (rain / surge) | flooding | wind + surge |
+| xBD pairs / buildings / footprint | 309 / 23,014 / 161 km² | 317 / 6,446 / 126 km² | 339 / 22,686 / 136 km² |
+| Damage mix, all pairs (no / minor / major / destroyed) | 11,423 / 2,663 / 8,238 / 401 | 4,689 / 132 / 1,245 / 54 | 14,588 / 5,207 / 1,902 / 757 |
+| Test pairs, split seeds 0 / 1 / 2 | 41 / 41 / 49 | 47 / 42 / 43 | 44 / 52 / 45 |
+| Test buildings, seed 0 (no / minor / major / destroyed) | 2,638 / 146 / 259 / 13 | 1,236 / 21 / 20 / **1** | 2,222 / 571 / 139 / 38 |
+| Test buildings, seed 1 | 1,535 / 395 / 418 / 56 | 318 / 14 / 217 / 7 | 1,795 / 582 / 132 / 51 |
+| Test buildings, seed 2 | 828 / 1,077 / 3,272 / 68 | 971 / 38 / 224 / 4 | 932 / 481 / 88 / 45 |
+| HumAID tweets (measured from the files; train / dev / test) | **9,112** (6,378 / 929 / 1,805) | **6,264** (4,384 / 639 / 1,241) | none (not in HumAID) |
+| HumAID labels after mapping: excluded ("requests or urgent needs"); HumAID's rescue/volunteering/donation class (mapped to Silo 1 donation) | 333 excluded; 2,823 rescue/donation | 54 excluded; 1,478 rescue/donation | — |
+| HIFLD hospitals within 25 km (open; BEDS filled; TRAUMA filled; HELIPAD filled) | 127 (114; 126; 28; 127) | 7 (7; 7; 2; 7) | 6 (6; 5; 1; 6) |
+| HIFLD hospitals within 50 km | 156 | 19 | 9 |
+| OSM drivable km; road km per km² | 7,480; 46.3 | 1,736; 13.8 | 2,550; 18.8 |
+| Share of buildings within 100 m / 250 m of a drivable road | 88.9% / 97.2% | 85.1% / 95.3% | 95.9% / 99.7% |
+| OSM within 25 km: hospitals (with `beds` tag) / fire stations / ambulance stations | 112 (69) / 304 / 8 | 8 (1) / 58 / 4 | 9 (0) / 21 / 1 |
+| Track: closest approach to the footprint; max Vmax within 300 km | 154 km; 115 kt | 47 km; 90 kt | **26 km; 140 kt** |
+| Rmax (EBTRK) available near the region | 20 of 20 points | 11 of 11 | 4 of 4 (10–15 nm) |
+| USGS STN high-water marks | **unavailable**: the STN Services API now redirects to the STN web app (HTML); the documentation page returns 403 | unavailable (same) | unavailable (same) |
+| Hazard type that caused the xBD damage | flooding (rain), far from the track | flooding (rain / surge) | wind + surge, at landfall |
+
+### Recommendation: hurricane-harvey (for your confirmation; michael stays until then)
+
+Applying the rule stated beforehand, in order:
+
+1. **Text layer.** Harvey (9,112 tweets) and Florence (6,264) qualify; Michael has none.
+2. **Test size with all 4 classes.**
+   - Harvey has all four classes in every seed, though destroyed is small: 13, 56 and 68 buildings.
+   - Florence is very thin: seed 0's test set has 1 destroyed, 20 major and 21 minor buildings.
+   - Harvey is clearly stronger.
+3. **Real hospital fields.**
+   - Harvey has 127 HIFLD hospitals within 25 km, with BEDS filled for 126 and TRAUMA for 28.
+   - Florence has 7, Michael 6.
+   - Harvey is the richest.
+4. **Usable hazard aligned with the tiles.**
+   - Harvey's xBD damage is rain flooding 154 km from the track, so the track and wind field are not its hazard.
+   - The flood evidence would be the USGS high-water marks, and the API is currently unavailable.
+   - Florence has the same problem.
+   - Michael is the best aligned (landfall 26 km away, Rmax available), but it fails criterion 1.
+5. **Tie-break** (major + destroyed share of all buildings): Harvey 8,639 / 23,014; Florence 1,299 / 6,446; Michael
+   2,659 / 22,686. Harvey is the highest.
+
+**Harvey wins on criteria 1–3 and 5.**
+
+Trade-offs to weigh before confirming:
+- **Hazard layer.** Harvey's two-phase planning (phase C) needs a flood source in place of STN. Options: the STN web app's
+  manual export, or a state high-water-mark service (e.g. the Texas GLO / TNRIS layer). Until then, Harvey's
+  hazard-only phase is weaker than Michael's wind field would be.
+- **Capacity pressure.** With 127 hospitals nearby, capacity limits rarely bind around Harvey. Michael's 6 hospitals
+  would make dispatch decisions harder and more interesting. Harvey's regret is likely to be driven more by travel time
+  and access than by capacity.
+- **The text test.** It runs on Harvey's 9,112 tweets as an unseen-disaster test either way, so it is not lost if the
+  planner showcase stays on Michael.
+
+### Palu (kept; no text layer): measured
+
+- **Shaking.** The reviewed USGS ShakeMap (0.0167° ≈ 1.8 km grid) covers 100% of the buildings, with MMI 7.65–9.24
+  (median 8.72) at building locations.
+  - **The mean MMI is nearly the same for every damage class** (8.62–8.74; destroyed 8.62 vs no-damage 8.74).
+  - At this resolution shaking does not separate damaged from undamaged buildings inside the footprint. That fits
+    damage driven by the tsunami and liquefaction.
+  - A hazard-only plan for Palu should therefore use the runup points and the coastline, not the ShakeMap.
+- **Runups.** 291 NCEI records; 172 lie inside the footprint (median runup 3.7 m, max 10.7 m).
+- **Damage mix.** 25,455 no / **1** minor / 571 major / 4,966 destroyed. Minor damage is essentially absent, so any
+  per-class metric for minor damage on Palu is undefined, and planner demand comes from major + destroyed.
+- **Roads and facilities.**
+  - 2,137 drivable km, with 92.9% of buildings within 100 m of a drivable road.
+  - OSM lists 15 hospitals within 25 km (none with a `beds` tag) and **no fire or ambulance stations**. Response bases
+    will be a labelled assumption.
 
 Recommendation rule (stated before the numbers):
 - prefer the event with a text layer (HumAID tweets);

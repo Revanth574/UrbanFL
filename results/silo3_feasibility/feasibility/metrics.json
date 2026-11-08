@@ -1,0 +1,844 @@
+{
+ "metrics": {
+  "events": {
+   "palu-tsunami": {
+    "xbd": {
+     "pairs": 112,
+     "pairs_without_buildings": 1,
+     "buildings": 31394,
+     "damage_counts_all_pairs": {
+      "no-damage": 25455,
+      "destroyed": 4966,
+      "major-damage": 571,
+      "un-classified": 401,
+      "minor-damage": 1
+     },
+     "test_mix_by_seed": {
+      "seed0": {
+       "test_pairs": 18,
+       "buildings": {
+        "no-damage": 5406,
+        "un-classified": 191,
+        "destroyed": 302,
+        "major-damage": 42
+       }
+      },
+      "seed1": {
+       "test_pairs": 15,
+       "buildings": {
+        "destroyed": 1027,
+        "no-damage": 6343,
+        "major-damage": 117,
+        "un-classified": 22
+       }
+      },
+      "seed2": {
+       "test_pairs": 17,
+       "buildings": {
+        "major-damage": 48,
+        "no-damage": 3757,
+        "un-classified": 108,
+        "destroyed": 310
+       }
+      }
+     },
+     "footprint_area_km2": 54.54413023557453,
+     "utm_crs": "EPSG:32750"
+    },
+    "osm": {
+     "nodes": 9656,
+     "edges": 24427,
+     "drivable_km": 2136.996846309454,
+     "road_km_per_km2": 39.17922674868636,
+     "buildings_per_km2": 575.5706409545852,
+     "share_buildings_within_100m": 0.928521373510862,
+     "share_buildings_within_250m": 0.9921959610116583,
+     "median_building_to_road_m": 17.8757065461632,
+     "facilities_within_25km": {
+      "overpass_endpoint": "https://overpass-api.de/api",
+      "hospitals": 15,
+      "hospitals_with_beds_tag": 0,
+      "fire_stations": 0,
+      "ambulance_stations": 0
+     },
+     "osm_snapshot": "current OSM at fetch time (not the 2017/2018 network): stated limitation"
+    },
+    "hifld": {
+     "status": "not applicable (US-only layer)"
+    },
+    "hazard": {
+     "shakemap_us_reviewed": {
+      "fields": [
+       "LON",
+       "LAT",
+       "PGA",
+       "PGV",
+       "MMI",
+       "PSA03",
+       "PSA10",
+       "PSA30",
+       "STDPGA",
+       "URAT",
+       "SVEL"
+      ],
+      "spacing_deg": [
+       0.016667,
+       0.016667
+      ],
+      "extent": [
+       114.8462,
+       -5.2559,
+       124.8462,
+       4.7441
+      ],
+      "grid": [
+       601,
+       601
+      ],
+      "share_buildings_inside_grid": 1.0,
+      "mmi_at_buildings": {
+       "min": 7.65,
+       "median": 8.72,
+       "max": 9.24
+      },
+      "mean_mmi_by_damage": {
+       "no-damage": 8.735220192496561,
+       "minor-damage": 8.7,
+       "major-damage": 8.626479859894921,
+       "destroyed": 8.616558598469593,
+       "un-classified": 8.69573566084788
+      }
+     },
+     "shakemap_atlas": {
+      "fields": [
+       "LON",
+       "LAT",
+       "MMI",
+       "PGA",
+       "PGV",
+       "PSA03",
+       "PSA10",
+       "PSA30",
+       "SVEL"
+      ],
+      "spacing_deg": [
+       0.0167,
+       0.0167
+      ],
+      "extent": [
+       116.1167,
+       -5.0333,
+       123.6667,
+       3.5167
+      ],
+      "grid": [
+       454,
+       514
+      ],
+      "share_buildings_inside_grid": 1.0,
+      "mmi_at_buildings": {
+       "min": 7.3,
+       "median": 8.0,
+       "max": 8.4
+      },
+      "mean_mmi_by_damage": {
+       "no-damage": 8.05196621488902,
+       "minor-damage": 8.3,
+       "major-damage": 8.05726795096322,
+       "destroyed": 8.02492952074104,
+       "un-classified": 8.13416458852868
+      }
+     },
+     "ncei_runups": {
+      "records": 291,
+      "with_coordinates": 290,
+      "within_footprint_plus_0km": {
+       "n": 172,
+       "with_runupHt": 171,
+       "runupHt_m": {
+        "median": 3.68,
+        "max": 10.73
+       }
+      },
+      "within_footprint_plus_10km": {
+       "n": 260,
+       "with_runupHt": 259,
+       "runupHt_m": {
+        "median": 3.6,
+        "max": 10.73
+       }
+      }
+     }
+    }
+   },
+   "hurricane-harvey": {
+    "xbd": {
+     "pairs": 309,
+     "pairs_without_buildings": 9,
+     "buildings": 23014,
+     "damage_counts_all_pairs": {
+      "major-damage": 8238,
+      "minor-damage": 2663,
+      "no-damage": 11423,
+      "un-classified": 289,
+      "destroyed": 401
+     },
+     "test_mix_by_seed": {
+      "seed0": {
+       "test_pairs": 41,
+       "buildings": {
+        "no-damage": 2638,
+        "major-damage": 259,
+        "minor-damage": 146,
+        "un-classified": 108,
+        "destroyed": 13
+       }
+      },
+      "seed1": {
+       "test_pairs": 41,
+       "buildings": {
+        "minor-damage": 395,
+        "major-damage": 418,
+        "no-damage": 1535,
+        "un-classified": 19,
+        "destroyed": 56
+       }
+      },
+      "seed2": {
+       "test_pairs": 49,
+       "buildings": {
+        "major-damage": 3272,
+        "destroyed": 68,
+        "minor-damage": 1077,
+        "no-damage": 828,
+        "un-classified": 12
+       }
+      }
+     },
+     "footprint_area_km2": 161.4480691322301,
+     "utm_crs": "EPSG:32615"
+    },
+    "osm": {
+     "nodes": 25270,
+     "edges": 58001,
+     "drivable_km": 7479.880048098892,
+     "road_km_per_km2": 46.32994428674572,
+     "buildings_per_km2": 142.54738457820108,
+     "share_buildings_within_100m": 0.8886764578082906,
+     "share_buildings_within_250m": 0.972277743981924,
+     "median_building_to_road_m": 28.983650252456535,
+     "facilities_within_25km": {
+      "overpass_endpoint": "https://overpass-api.de/api",
+      "hospitals": 112,
+      "hospitals_with_beds_tag": 69,
+      "fire_stations": 304,
+      "ambulance_stations": 8
+     },
+     "osm_snapshot": "current OSM at fetch time (not the 2017/2018 network): stated limitation"
+    },
+    "hifld": {
+     "file": "hospitals-3-geojson.geojson",
+     "snapshot": "2024-06-30 (after the event: facilities may differ from 2017/2018)",
+     "within_25km": {
+      "hospitals": 127,
+      "open": 114,
+      "beds_filled": 126,
+      "beds_total_where_filled": 19278.0,
+      "trauma_filled": 28,
+      "helipad_filled": 127,
+      "types": {
+       "GENERAL ACUTE CARE": 69,
+       "LONG TERM CARE": 12,
+       "REHABILITATION": 12,
+       "SPECIAL": 10,
+       "CHILDREN": 5,
+       "PSYCHIATRIC": 18,
+       "MILITARY": 1
+      }
+     },
+     "within_50km": {
+      "hospitals": 156,
+      "open": 140,
+      "beds_filled": 155,
+      "beds_total_where_filled": 21924.0,
+      "trauma_filled": 34,
+      "helipad_filled": 156,
+      "types": {
+       "GENERAL ACUTE CARE": 83,
+       "PSYCHIATRIC": 24,
+       "LONG TERM CARE": 15,
+       "REHABILITATION": 15,
+       "SPECIAL": 12,
+       "CHILDREN": 5,
+       "CRITICAL ACCESS": 1,
+       "MILITARY": 1
+      }
+     }
+    },
+    "hazard": {
+     "track": {
+      "storm": "AL092017 HARVEY",
+      "hurdat2_points": 74,
+      "closest_approach_km": 153.60939592813588,
+      "landfall_points": 5,
+      "within_300km": {
+       "points": 22,
+       "max_vmax_kt": 115,
+       "points_with_nonzero_radii": 22,
+       "hurdat2_rmw_present": 2
+      },
+      "ebtrk_within_300km": {
+       "points": 20,
+       "rmax_valid": 20,
+       "rmax_nm": [
+        15,
+        10,
+        10,
+        10,
+        20,
+        20,
+        100,
+        90,
+        90,
+        90,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        50,
+        40,
+        70
+       ]
+      }
+     },
+     "status": "FAILED: ValueError: non-JSON response (text/html) from https://apps.usgs.gov/stnweb/: endpoint moved or retired"
+    }
+   },
+   "hurricane-florence": {
+    "xbd": {
+     "pairs": 317,
+     "pairs_without_buildings": 11,
+     "buildings": 6446,
+     "damage_counts_all_pairs": {
+      "no-damage": 4689,
+      "minor-damage": 132,
+      "un-classified": 326,
+      "major-damage": 1245,
+      "destroyed": 54
+     },
+     "test_mix_by_seed": {
+      "seed0": {
+       "test_pairs": 47,
+       "buildings": {
+        "no-damage": 1236,
+        "un-classified": 62,
+        "destroyed": 1,
+        "minor-damage": 21,
+        "major-damage": 20
+       }
+      },
+      "seed1": {
+       "test_pairs": 42,
+       "buildings": {
+        "un-classified": 99,
+        "no-damage": 318,
+        "major-damage": 217,
+        "minor-damage": 14,
+        "destroyed": 7
+       }
+      },
+      "seed2": {
+       "test_pairs": 43,
+       "buildings": {
+        "no-damage": 971,
+        "un-classified": 43,
+        "major-damage": 224,
+        "minor-damage": 38,
+        "destroyed": 4
+       }
+      }
+     },
+     "footprint_area_km2": 126.19116339859723,
+     "utm_crs": "EPSG:32617"
+    },
+    "osm": {
+     "nodes": 3185,
+     "edges": 7710,
+     "drivable_km": 1736.4683789143264,
+     "road_km_per_km2": 13.760617876462414,
+     "buildings_per_km2": 51.08123125578265,
+     "share_buildings_within_100m": 0.8512255662426311,
+     "share_buildings_within_250m": 0.9528389699038163,
+     "median_building_to_road_m": 37.86261491556003,
+     "facilities_within_25km": {
+      "overpass_endpoint": "https://overpass-api.de/api",
+      "hospitals": 8,
+      "hospitals_with_beds_tag": 1,
+      "fire_stations": 58,
+      "ambulance_stations": 4
+     },
+     "osm_snapshot": "current OSM at fetch time (not the 2017/2018 network): stated limitation"
+    },
+    "hifld": {
+     "file": "hospitals-3-geojson.geojson",
+     "snapshot": "2024-06-30 (after the event: facilities may differ from 2017/2018)",
+     "within_25km": {
+      "hospitals": 7,
+      "open": 7,
+      "beds_filled": 7,
+      "beds_total_where_filled": 1007.0,
+      "trauma_filled": 2,
+      "helipad_filled": 7,
+      "types": {
+       "GENERAL ACUTE CARE": 4,
+       "CRITICAL ACCESS": 1,
+       "PSYCHIATRIC": 1,
+       "REHABILITATION": 1
+      }
+     },
+     "within_50km": {
+      "hospitals": 19,
+      "open": 19,
+      "beds_filled": 17,
+      "beds_total_where_filled": 2686.0,
+      "trauma_filled": 4,
+      "helipad_filled": 18,
+      "types": {
+       "MILITARY": 1,
+       "PSYCHIATRIC": 4,
+       "GENERAL ACUTE CARE": 10,
+       "CRITICAL ACCESS": 1,
+       "REHABILITATION": 2,
+       "SPECIAL": 1
+      }
+     }
+    },
+    "hazard": {
+     "track": {
+      "storm": "AL062018 FLORENCE",
+      "hurdat2_points": 79,
+      "closest_approach_km": 47.29587792216522,
+      "landfall_points": 1,
+      "within_300km": {
+       "points": 12,
+       "max_vmax_kt": 90,
+       "points_with_nonzero_radii": 12,
+       "hurdat2_rmw_present": 1
+      },
+      "ebtrk_within_300km": {
+       "points": 11,
+       "rmax_valid": 11,
+       "rmax_nm": [
+        20,
+        20,
+        20,
+        25,
+        30,
+        30,
+        50,
+        60,
+        110,
+        110,
+        110
+       ]
+      }
+     },
+     "status": "FAILED: ValueError: non-JSON response (text/html) from https://apps.usgs.gov/stnweb/: endpoint moved or retired"
+    }
+   },
+   "hurricane-michael": {
+    "xbd": {
+     "pairs": 339,
+     "pairs_without_buildings": 5,
+     "buildings": 22686,
+     "damage_counts_all_pairs": {
+      "no-damage": 14588,
+      "minor-damage": 5207,
+      "un-classified": 232,
+      "major-damage": 1902,
+      "destroyed": 757
+     },
+     "test_mix_by_seed": {
+      "seed0": {
+       "test_pairs": 44,
+       "buildings": {
+        "minor-damage": 571,
+        "un-classified": 22,
+        "no-damage": 2222,
+        "major-damage": 139,
+        "destroyed": 38
+       }
+      },
+      "seed1": {
+       "test_pairs": 52,
+       "buildings": {
+        "destroyed": 51,
+        "minor-damage": 582,
+        "major-damage": 132,
+        "no-damage": 1795,
+        "un-classified": 16
+       }
+      },
+      "seed2": {
+       "test_pairs": 45,
+       "buildings": {
+        "no-damage": 932,
+        "minor-damage": 481,
+        "un-classified": 8,
+        "major-damage": 88,
+        "destroyed": 45
+       }
+      }
+     },
+     "footprint_area_km2": 135.9345618500907,
+     "utm_crs": "EPSG:32616"
+    },
+    "osm": {
+     "nodes": 6345,
+     "edges": 16904,
+     "drivable_km": 2550.2558377750256,
+     "road_km_per_km2": 18.76090821249316,
+     "buildings_per_km2": 166.88912437896576,
+     "share_buildings_within_100m": 0.9594463545799171,
+     "share_buildings_within_250m": 0.9969584765934938,
+     "median_building_to_road_m": 27.550283408114584,
+     "facilities_within_25km": {
+      "overpass_endpoint": "https://overpass-api.de/api",
+      "hospitals": 9,
+      "hospitals_with_beds_tag": 0,
+      "fire_stations": 21,
+      "ambulance_stations": 1
+     },
+     "osm_snapshot": "current OSM at fetch time (not the 2017/2018 network): stated limitation"
+    },
+    "hifld": {
+     "file": "hospitals-3-geojson.geojson",
+     "snapshot": "2024-06-30 (after the event: facilities may differ from 2017/2018)",
+     "within_25km": {
+      "hospitals": 6,
+      "open": 6,
+      "beds_filled": 5,
+      "beds_total_where_filled": 737.0,
+      "trauma_filled": 1,
+      "helipad_filled": 6,
+      "types": {
+       "MILITARY": 1,
+       "GENERAL ACUTE CARE": 2,
+       "PSYCHIATRIC": 1,
+       "REHABILITATION": 1,
+       "LONG TERM CARE": 1
+      }
+     },
+     "within_50km": {
+      "hospitals": 9,
+      "open": 9,
+      "beds_filled": 8,
+      "beds_total_where_filled": 835.0,
+      "trauma_filled": 1,
+      "helipad_filled": 9,
+      "types": {
+       "MILITARY": 1,
+       "GENERAL ACUTE CARE": 5,
+       "PSYCHIATRIC": 1,
+       "REHABILITATION": 1,
+       "LONG TERM CARE": 1
+      }
+     }
+    },
+    "hazard": {
+     "track": {
+      "storm": "AL142018 MICHAEL",
+      "hurdat2_points": 38,
+      "closest_approach_km": 25.75707478080819,
+      "landfall_points": 1,
+      "within_300km": {
+       "points": 5,
+       "max_vmax_kt": 140,
+       "points_with_nonzero_radii": 5,
+       "hurdat2_rmw_present": 1
+      },
+      "ebtrk_within_300km": {
+       "points": 4,
+       "rmax_valid": 4,
+       "rmax_nm": [
+        15,
+        10,
+        15,
+        15
+       ]
+      }
+     },
+     "status": "FAILED: ValueError: non-JSON response (text/html) from https://apps.usgs.gov/stnweb/: endpoint moved or retired"
+    }
+   }
+  },
+  "humaid": {
+   "source": "QCRI/HumAID-events @ 2e7ea23332006f075068b90d401b178d847b447a",
+   "humaid_events_available": [
+    "california_wildfires_2018",
+    "canada_wildfires_2016",
+    "cyclone_idai_2019",
+    "ecuador_earthquake_2016",
+    "greece_wildfires_2018",
+    "hurricane_dorian_2019",
+    "hurricane_florence_2018",
+    "hurricane_harvey_2017",
+    "hurricane_irma_2017",
+    "hurricane_maria_2017",
+    "hurricane_matthew_2016",
+    "italy_earthquake_aug_2016",
+    "kaikoura_earthquake_2016",
+    "kerala_floods_2018",
+    "maryland_floods_2018",
+    "midwestern_us_floods_2019",
+    "pakistan_earthquake_2019",
+    "puebla_mexico_earthquake_2017",
+    "srilanka_floods_2017"
+   ],
+   "by_event": {
+    "palu-tsunami": {
+     "status": "not in HumAID (no text layer)"
+    },
+    "hurricane-harvey": {
+     "humaid_event": "hurricane_harvey_2017",
+     "tweets_by_split": {
+      "train": 6378,
+      "dev": 929,
+      "test": 1805
+     },
+     "tweets": 9112,
+     "humaid_labels": {
+      "injured_or_dead_people": 698,
+      "other_relevant_information": 1767,
+      "rescue_volunteering_or_donation_effort": 2823,
+      "sympathy_and_support": 635,
+      "infrastructure_and_utility_damage": 1217,
+      "displaced_people_and_evacuations": 688,
+      "not_humanitarian": 410,
+      "caution_and_advice": 541,
+      "requests_or_urgent_needs": 333
+     },
+     "silo1_labels_after_mapping": {
+      "injured_or_dead_people": 698,
+      "other_useful_information": 1767,
+      "donation_needs_or_offers_or_volunteering_services": 2823,
+      "sympathy_and_emotional_support": 635,
+      "infrastructure_and_utilities_damage": 1217,
+      "displaced_people_and_evacuations": 688,
+      "not_related_or_irrelevant": 410,
+      "caution_and_advice": 541,
+      "excluded": 333
+     },
+     "unmapped_labels": [],
+     "excluded_by_mapping": 333,
+     "rescue_volunteering_or_donation_effort": 2823
+    },
+    "hurricane-florence": {
+     "humaid_event": "hurricane_florence_2018",
+     "tweets_by_split": {
+      "train": 4384,
+      "dev": 639,
+      "test": 1241
+     },
+     "tweets": 6264,
+     "humaid_labels": {
+      "displaced_people_and_evacuations": 637,
+      "rescue_volunteering_or_donation_effort": 1478,
+      "other_relevant_information": 636,
+      "not_humanitarian": 1060,
+      "caution_and_advice": 1310,
+      "sympathy_and_support": 472,
+      "infrastructure_and_utility_damage": 320,
+      "injured_or_dead_people": 297,
+      "requests_or_urgent_needs": 54
+     },
+     "silo1_labels_after_mapping": {
+      "displaced_people_and_evacuations": 637,
+      "donation_needs_or_offers_or_volunteering_services": 1478,
+      "other_useful_information": 636,
+      "not_related_or_irrelevant": 1060,
+      "caution_and_advice": 1310,
+      "sympathy_and_emotional_support": 472,
+      "infrastructure_and_utilities_damage": 320,
+      "injured_or_dead_people": 297,
+      "excluded": 54
+     },
+     "unmapped_labels": [],
+     "excluded_by_mapping": 54,
+     "rescue_volunteering_or_donation_effort": 1478
+    },
+    "hurricane-michael": {
+     "status": "not in HumAID (no text layer)"
+    }
+   }
+  },
+  "humaid_label_mapping": {
+   "caution_and_advice": "caution_and_advice",
+   "displaced_people_and_evacuations": "displaced_people_and_evacuations",
+   "infrastructure_and_utility_damage": "infrastructure_and_utilities_damage",
+   "injured_or_dead_people": "injured_or_dead_people",
+   "missing_or_found_people": "missing_trapped_or_found_people",
+   "not_humanitarian": "not_related_or_irrelevant",
+   "other_relevant_information": "other_useful_information",
+   "sympathy_and_support": "sympathy_and_emotional_support",
+   "rescue_volunteering_or_donation_effort": "donation_needs_or_offers_or_volunteering_services",
+   "requests_or_urgent_needs": null,
+   "dont_know_cant_judge": null
+  },
+  "fetched_files": 10,
+  "training_git": {
+   "commit": "c953fd6b5fe45be181c4c25ba4c79f4ade94086b",
+   "dirty": false
+  }
+ },
+ "seed": 0,
+ "config": {
+  "events": [
+   "palu-tsunami",
+   "hurricane-harvey",
+   "hurricane-florence",
+   "hurricane-michael"
+  ],
+  "footprint_buffer_m": 300,
+  "facility_buffer_m": 25000,
+  "max_graph_area_km2": 4000,
+  "external_root": "C:\\data\\external"
+ },
+ "split_sizes": {
+  "palu-tsunami": {
+   "seed0": {
+    "test_pairs": 18,
+    "buildings": {
+     "no-damage": 5406,
+     "un-classified": 191,
+     "destroyed": 302,
+     "major-damage": 42
+    }
+   },
+   "seed1": {
+    "test_pairs": 15,
+    "buildings": {
+     "destroyed": 1027,
+     "no-damage": 6343,
+     "major-damage": 117,
+     "un-classified": 22
+    }
+   },
+   "seed2": {
+    "test_pairs": 17,
+    "buildings": {
+     "major-damage": 48,
+     "no-damage": 3757,
+     "un-classified": 108,
+     "destroyed": 310
+    }
+   }
+  },
+  "hurricane-harvey": {
+   "seed0": {
+    "test_pairs": 41,
+    "buildings": {
+     "no-damage": 2638,
+     "major-damage": 259,
+     "minor-damage": 146,
+     "un-classified": 108,
+     "destroyed": 13
+    }
+   },
+   "seed1": {
+    "test_pairs": 41,
+    "buildings": {
+     "minor-damage": 395,
+     "major-damage": 418,
+     "no-damage": 1535,
+     "un-classified": 19,
+     "destroyed": 56
+    }
+   },
+   "seed2": {
+    "test_pairs": 49,
+    "buildings": {
+     "major-damage": 3272,
+     "destroyed": 68,
+     "minor-damage": 1077,
+     "no-damage": 828,
+     "un-classified": 12
+    }
+   }
+  },
+  "hurricane-florence": {
+   "seed0": {
+    "test_pairs": 47,
+    "buildings": {
+     "no-damage": 1236,
+     "un-classified": 62,
+     "destroyed": 1,
+     "minor-damage": 21,
+     "major-damage": 20
+    }
+   },
+   "seed1": {
+    "test_pairs": 42,
+    "buildings": {
+     "un-classified": 99,
+     "no-damage": 318,
+     "major-damage": 217,
+     "minor-damage": 14,
+     "destroyed": 7
+    }
+   },
+   "seed2": {
+    "test_pairs": 43,
+    "buildings": {
+     "no-damage": 971,
+     "un-classified": 43,
+     "major-damage": 224,
+     "minor-damage": 38,
+     "destroyed": 4
+    }
+   }
+  },
+  "hurricane-michael": {
+   "seed0": {
+    "test_pairs": 44,
+    "buildings": {
+     "minor-damage": 571,
+     "un-classified": 22,
+     "no-damage": 2222,
+     "major-damage": 139,
+     "destroyed": 38
+    }
+   },
+   "seed1": {
+    "test_pairs": 52,
+    "buildings": {
+     "destroyed": 51,
+     "minor-damage": 582,
+     "major-damage": 132,
+     "no-damage": 1795,
+     "un-classified": 16
+    }
+   },
+   "seed2": {
+    "test_pairs": 45,
+    "buildings": {
+     "no-damage": 932,
+     "minor-damage": 481,
+     "un-classified": 8,
+     "major-damage": 88,
+     "destroyed": 45
+    }
+   }
+  }
+ },
+ "runtime_s": 1756.626,
+ "git": {
+  "commit": "c953fd6b5fe45be181c4c25ba4c79f4ade94086b",
+  "dirty": false
+ },
+ "written_at": "2026-11-09T03:51:58",
+ "python": "3.11.9"
+}
