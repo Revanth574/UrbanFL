@@ -15,13 +15,26 @@ $items = @(
   @{ source = "usgs_shakemap"; file = "us1000h3p4/atlas_1594396557034/grid.xml"; url = "$ShakeAtlas/grid.xml"; licence = "$PD; USGS ShakeMap ATLAS version, 'not reviewed by a scientist'" },
   @{ source = "usgs_shakemap"; file = "us1000h3p4/atlas_1594396557034/uncertainty.xml"; url = "$ShakeAtlas/uncertainty.xml"; licence = $PD },
   @{ source = "usgs_shakemap"; file = "us1000h3p4/atlas_1594396557034/info.json"; url = "$ShakeAtlas/info.json"; licence = $PD },
-  @{ source = "humaid"; file = "HumAID_data_v1.0.tar.gz"; browser_only = $true; url = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/A7NVF7"; licence ="Harvard Dataverse doi:10.7910/DVN/A7NVF7: 'CC0 license with the following additional/modified terms and conditions' (terms text truncated in the API; read them on the dataset page before any redistribution). Hugging Face mirrors state CC BY-NC(-SA) 4.0." },
+  @{ source = "humaid"; file = "HumAID_data_v1.0.tar.gz"; browser_only = $true; url = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/A7NVF7"; licence = "Harvard Dataverse doi:10.7910/DVN/A7NVF7: 'CC0 license with the following additional/modified terms and conditions'. Access requested 2026-11-08, pending owner approval; NOT USED (the QCRI Hugging Face per-event copy, source humaid/hf_QCRI_HumAID-events, is used instead)." },
   @{ source = "fema_hazus"; file = "fema_hazus-earthquake-model-technical-manual-6-1.pdf"; url = "https://www.fema.gov/sites/default/files/documents/fema_hazus-earthquake-model-technical-manual-6-1.pdf"; licence = "FEMA publication ($PD)" },
   @{ source = "nhc_hurdat2"; file = "hurdat2-1851-2025-092326.txt"; url = "https://www.nhc.noaa.gov/data/hurdat/hurdat2-1851-2025-092326.txt"; licence = "NOAA NHC ($PD)" },
   @{ source = "cira_ebtrk"; file = "EBTRK_AL_final_1851-2021_new_format_02-Sep-2022-1.txt"; url = "https://rammb2.cira.colostate.edu/wp-content/uploads/2020/11/EBTRK_AL_final_1851-2021_new_format_02-Sep-2022-1.txt"; licence = "CIRA/RAMMB Extended Best Track (Colorado State University with NOAA); terms per README" },
   @{ source = "cira_ebtrk"; file = "EBTRK_README_v3.0.2_16-Oct-2022.txt"; url = "https://rammb2.cira.colostate.edu/wp-content/uploads/2020/11/EBTRK_README_v3.0.2_16-Oct-2022.txt"; licence = "CIRA/RAMMB" },
   @{ source = "hifld"; file = "MANUAL"; url = "https://doi.org/10.3886/E239108V1"; licence = "HIFLD Open Hospitals (ORNL / DHS), snapshot 2024-06-30, archived on DataLumos/ICPSR 2025-10-22 (HIFLD Open deactivated 2025-08-26); U.S. Government data. Download needs an ICPSR sign-in: manual download, then re-run this script"; manual = $true }
 )
+# HumAID, QCRI's own per-event Hugging Face copy, pinned to one commit (public, not gated). Card licence: header
+# 'cc-by-nc-sa-4.0', text 'cc-by-nc-4.0' (inconsistent; the stricter CC BY-NC-SA 4.0 is applied: non-commercial, share-alike).
+$HfSha = "2e7ea23332006f075068b90d401b178d847b447a"
+$HfLic = "QCRI/HumAID-events @ $HfSha (Hugging Face, public). Card states cc-by-nc-sa-4.0 (header) and cc-by-nc-4.0 (text); CC BY-NC-SA 4.0 applied. Cite Alam et al., ICWSM 2021."
+$HumaidEvents = @("california_wildfires_2018", "canada_wildfires_2016", "cyclone_idai_2019", "ecuador_earthquake_2016",
+    "greece_wildfires_2018", "hurricane_dorian_2019", "hurricane_florence_2018", "hurricane_harvey_2017", "hurricane_irma_2017",
+    "hurricane_maria_2017", "hurricane_matthew_2016", "italy_earthquake_aug_2016", "kaikoura_earthquake_2016",
+    "kerala_floods_2018", "maryland_floods_2018", "midwestern_us_floods_2019", "pakistan_earthquake_2019",
+    "puebla_mexico_earthquake_2017", "srilanka_floods_2017")
+$items += @{ source = "humaid"; file = "hf_QCRI_HumAID-events/README.md"; url = "https://huggingface.co/datasets/QCRI/HumAID-events/resolve/$HfSha/README.md"; licence = $HfLic }
+foreach ($ev in $HumaidEvents) { foreach ($sp in "train", "dev", "test") {
+    $items += @{ source = "humaid"; file = "hf_QCRI_HumAID-events/$ev/$sp.json"; url = "https://huggingface.co/datasets/QCRI/HumAID-events/resolve/$HfSha/$ev/$sp.json"; licence = $HfLic }
+} }
 $manifestPath = Join-Path $Repo "docs\external_data_manifest.json"
 $old = @{}
 if (Test-Path $manifestPath) { (Get-Content $manifestPath -Raw | ConvertFrom-Json).entries | ForEach-Object { $old["$($_.source)/$($_.file)"] = $_ } }
@@ -53,7 +66,7 @@ foreach ($it in $items) {
     }
     if ($it.browser_only) {          # the API answers 403 without accepting the dataset terms in a browser
         $entries.Add([ordered]@{ source = $it.source; file = $it.file; url = $it.url; licence = $it.licence;
-                                 status = "manual download pending (terms must be accepted in a browser)" })
+                                 status = "not downloaded (access request pending owner approval)" })
         "manual $key"; continue
     }
     curl.exe -sSL --fail --retry 5 --retry-delay 10 --retry-all-errors -o "$path.part" $it.url

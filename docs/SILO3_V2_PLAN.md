@@ -123,11 +123,12 @@ hospitals (OSM / HIFLD) + ambulance & fire stations ──> hospital-aware dispa
 
 | Item | Finding | Status |
 |---|---|---|
-| HumAID event list (19 events, 2016–2019) | From the paper: Ecuador EQ 2016, Canada wildfires 2016, Italy EQ 2016, Kaikoura EQ 2016, Hurricane Matthew 2016, Sri Lanka floods 2017, Hurricanes Harvey / Irma / Maria 2017, Mexico EQ 2017, Maryland floods 2018, Greece wildfires 2018, Kerala floods 2018, Hurricane Florence 2018, California wildfires 2018, Cyclone Idai 2019, Midwestern US floods 2019, Hurricane Dorian 2019, Pakistan EQ 2019 | to verify (crisisnlp.qcri.org did not resolve from here; the HF cards list only event types; the list comes from the paper, from memory) |
+| HumAID event list (19 events, 2016–2019) | Ecuador EQ 2016, Canada wildfires 2016, Italy EQ (Aug) 2016, Kaikoura EQ 2016, Hurricane Matthew 2016, Sri Lanka floods 2017, Hurricanes Harvey / Irma / Maria 2017, Puebla (Mexico) EQ 2017, Maryland floods 2018, Greece wildfires 2018, Kerala floods 2018, Hurricane Florence 2018, California wildfires 2018, Cyclone Idai 2019, Midwestern US floods 2019, Hurricane Dorian 2019, Pakistan EQ 2019 | verified (QCRI/HumAID-events file listing) |
 | Overlap with xBD events | hurricane-matthew, hurricane-harvey, hurricane-florence, mexico-earthquake and midwest-flooding appear in both. **palu-tsunami and hurricane-michael do not** | depends on the row above |
 | Licence | CC BY-NC(-SA) 4.0. The HF mirrors disagree between NC and NC-SA; check the Dataverse record | to verify |
 | Consequence | Palu has no text layer (decided). For the hurricane, same-event HumAID tweets exist only if Harvey or Florence is chosen (section 7) | decided for Palu; hurricane pending section 7 |
-| Access | `HumAID_data_v1.0.tar.gz` (80,181,888 B) needs the Dataverse terms accepted in a browser: a manual download | manual |
+| Source used | **QCRI/HumAID-events on Hugging Face**, pinned to commit 2e7ea23, public and not gated. 19 events, each with train/dev/test JSON of `{tweet_text, class_label}`, all downloaded (manifest). The event list matches the paper: `hurricane_harvey_2017` and `hurricane_florence_2018` are present; no Michael, no Palu. Other overlaps with xBD: `hurricane_matthew_2016`, `puebla_mexico_earthquake_2017`, `midwestern_us_floods_2019`. Licence on the card: CC BY-NC-SA 4.0 (header) and CC BY-NC 4.0 (text); the stricter CC BY-NC-SA 4.0 is applied | verified |
+| Not used | The Dataverse `HumAID_data_v1.0.tar.gz`: access requested, pending the owner's approval. `QCRI/HumAID-all` has no event field, so it cannot give per-event tweets | — |
 
 **Label mapping HumAID → Silo 1 (CrisisNLP, 9 classes).** This is a draft, checked against the label set in the
 downloaded files before use:
@@ -183,8 +184,9 @@ Silo 1 numbers for context.
 | Criterion | harvey | florence | michael |
 |---|---|---|---|
 | xBD test pairs and buildings (split seeds 0–2), damage mix (no / minor / major / destroyed) | pending | pending | pending |
-| HumAID tweets for the event; label distribution after the mapping | pending (needs the manual HumAID download) | pending | none (not in HumAID) |
-| HIFLD hospitals within the region; share with BEDS / TRAUMA filled (snapshot 2024-06-30) | pending (manual HIFLD download) | pending | pending |
+| HumAID tweets for the event (QCRI/HumAID-events; the dataset card reports train/dev/test; the measured count comes from the script) | card: 6,378 / 929 / 1,805; measured: pending | card: 4,384 / 639 / 1,241; measured: pending | none (not in HumAID) |
+| HumAID label distribution after the mapping | pending (script; data downloaded) | pending | — |
+| HIFLD hospitals within the region; share with BEDS / TRAUMA filled (snapshot 2024-06-30; file in place, see manifest) | pending (script) | pending | pending |
 | OSM drivable road km; share of xBD buildings within 100 m / 250 m of a drivable road; facility counts | pending | pending | pending |
 | Hazard data | USGS STN high-water marks (count within the region) | USGS STN high-water marks | HURDAT2 track + 34/50/64-kt radii; Rmax from EBTRK (downloaded) |
 | Hazard type vs xBD damage | flooding (rain / surge) | flooding | wind + surge |

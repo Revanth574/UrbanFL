@@ -23,7 +23,7 @@ import argparse
 import hashlib
 import json
 import math
-import tarfile
+
 import time
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -41,8 +41,9 @@ EVENTS = ("palu-tsunami", "hurricane-harvey", "hurricane-florence", "hurricane-m
 STORMS = {"hurricane-harvey": ("AL092017", "HARVEY"), "hurricane-florence": ("AL062018", "FLORENCE"),
           "hurricane-michael": ("AL142018", "MICHAEL")}
 STN_NAMES = {"hurricane-harvey": "Harvey", "hurricane-florence": "Florence", "hurricane-michael": "Michael"}
-HUMAID_KEYS = {"palu-tsunami": ("palu", "sulawesi"), "hurricane-harvey": ("harvey",),
-               "hurricane-florence": ("florence",), "hurricane-michael": ("michael",)}
+HUMAID_DIR = EXT / "humaid" / "hf_QCRI_HumAID-events"     # QCRI/HumAID-events @ 2e7ea23 (see the manifest)
+HUMAID_EVENT_OF = {"palu-tsunami": None, "hurricane-harvey": "hurricane_harvey_2017",
+                   "hurricane-florence": "hurricane_florence_2018", "hurricane-michael": None}   # None: not in HumAID
 HUMAID_TO_SILO1 = {   # draft mapping (docs/SILO3_V2_PLAN.md 3.5); None = excluded from scoring
     "caution_and_advice": "caution_and_advice",
     "displaced_people_and_evacuations": "displaced_people_and_evacuations",
@@ -61,7 +62,7 @@ FOOTPRINT_BUFFER_M, FACILITY_BUFFER_M, MAX_GRAPH_AREA_KM2 = 300, 25_000, 4_000
 FETCHED: list[dict] = []
 
 
-# ── helpers ────────────────────────────────────────────────────────────────
+# â”€â”€ helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
@@ -104,7 +105,7 @@ def haversine_km(lat1, lon1, lat2, lon2):
     return 12742 * math.asin(math.sqrt(a))
 
 
-# ── xBD ────────────────────────────────────────────────────────────────────
+# â”€â”€ xBD â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def label_buildings(path: Path) -> list[tuple[str, object]]:
     """(subtype or 'building', shapely polygon in lon/lat) for every building of a label file."""
@@ -147,7 +148,7 @@ def xbd_event(event: str) -> dict:
                                                                                      crs="EPSG:4326")}
 
 
-# ── OSM ────────────────────────────────────────────────────────────────────
+# â”€â”€ OSM â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def osm_event(event: str, xb: dict) -> dict:
     import osmnx as ox
@@ -194,7 +195,7 @@ def osm_event(event: str, xb: dict) -> dict:
             "osm_snapshot": "current OSM at fetch time (not the 2017/2018 network): stated limitation"}
 
 
-# ── HIFLD ──────────────────────────────────────────────────────────────────
+# â”€â”€ HIFLD â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def hifld_event(xb: dict) -> dict:
     import geopandas as gpd
@@ -219,7 +220,7 @@ def hifld_event(xb: dict) -> dict:
     return out
 
 
-# ── hazard ─────────────────────────────────────────────────────────────────
+# â”€â”€ hazard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def shakemap(grid_path: Path, xb: dict) -> dict:
     ns = {"s": "http://earthquake.usgs.gov/eqcenter/shakemap"}
@@ -346,39 +347,37 @@ def stn_hwms(event: str, xb: dict) -> dict:
     return out
 
 
-# ── HumAID ─────────────────────────────────────────────────────────────────
+# â”€â”€ HumAID â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def humaid() -> dict:
-    tar = EXT / "humaid" / "HumAID_data_v1.0.tar.gz"
-    if not tar.exists():
-        return {"status": "missing: manual download of HumAID_data_v1.0.tar.gz pending"}
-    import pandas as pd
-    out, members = {}, []
-    with tarfile.open(tar) as t:
-        for m in t.getmembers():
-            if not m.isfile() or not m.name.endswith((".tsv", ".csv")):
-                continue
-            members.append(m.name)
-            low = m.name.lower()
-            for event, keys in HUMAID_KEYS.items():
-                if any(k in low for k in keys):
-                    df = pd.read_csv(t.extractfile(m), sep="\t" if low.endswith(".tsv") else ",")
-                    lab = next((c for c in df.columns if "label" in c.lower()), None)
-                    e = out.setdefault(event, {"files": [], "tweets": 0, "labels": Counter()})
-                    e["files"].append(m.name)
-                    e["tweets"] += len(df)
-                    if lab:
-                        e["labels"].update(df[lab].astype(str))
-    for e in out.values():
-        labels = dict(e["labels"])
-        e["labels"] = labels
-        e["unmapped_labels"] = sorted(k for k in labels if k not in HUMAID_TO_SILO1)
-        e["excluded_by_mapping"] = int(sum(v for k, v in labels.items() if HUMAID_TO_SILO1.get(k, "x") is None))
-    return {"members": len(members), "by_event": out,
-            "events_absent": [ev for ev in HUMAID_KEYS if ev not in out]}
+    """Tweets and label distribution per xBD event from QCRI's per-event files (JSON arrays of
+    {tweet_text, class_label}), with the draft mapping applied. Events absent from HumAID are listed as such."""
+    if not HUMAID_DIR.exists():
+        return {"status": f"missing: {HUMAID_DIR}"}
+    out = {"source": "QCRI/HumAID-events @ 2e7ea23332006f075068b90d401b178d847b447a",
+           "humaid_events_available": sorted(p.name for p in HUMAID_DIR.iterdir() if p.is_dir()), "by_event": {}}
+    for xbd, hev in HUMAID_EVENT_OF.items():
+        if hev is None:
+            out["by_event"][xbd] = {"status": "not in HumAID (no text layer)"}
+            continue
+        per_split, labels = {}, Counter()
+        for sp in ("train", "dev", "test"):
+            rows = json.loads((HUMAID_DIR / hev / f"{sp}.json").read_text(encoding="utf-8"))
+            per_split[sp] = len(rows)
+            labels.update(r["class_label"] for r in rows)
+        mapped = Counter()
+        for k, v in labels.items():
+            mapped[HUMAID_TO_SILO1.get(k, f"UNMAPPED:{k}") or "excluded"] += v
+        out["by_event"][xbd] = {"humaid_event": hev, "tweets_by_split": per_split, "tweets": sum(per_split.values()),
+                                "humaid_labels": dict(labels), "silo1_labels_after_mapping": dict(mapped),
+                                "unmapped_labels": sorted(k for k in labels if k not in HUMAID_TO_SILO1),
+                                "excluded_by_mapping": int(mapped.get("excluded", 0)),
+                                "rescue_volunteering_or_donation_effort": int(labels.get(
+                                    "rescue_volunteering_or_donation_effort", 0))}
+    return out
 
 
-# ── driver ─────────────────────────────────────────────────────────────────
+# â”€â”€ driver â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def strip(d):
     return {k: v for k, v in d.items() if not k.startswith("_")}
