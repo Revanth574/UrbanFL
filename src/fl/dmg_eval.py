@@ -131,6 +131,47 @@ def xview2_evaluate(loc_model: torch.nn.Module, dmg_model: torch.nn.Module, load
     return out
 
 
+def _building_probs(label_path: Path, probs: np.ndarray, lp: np.ndarray) -> dict[str, list]:
+    """Per building of the post label file: mean damage-head softmax over its own pixels (all of them, localised or
+    not), pixel count and the share stage 1 localised. probs (4, H, W), lp (H, W) 0/1."""
+    buildings = post_buildings(label_path)
+    inst = building_instances(buildings, lp.shape).ravel()
+    n = len(buildings) + 1
+    n_px = np.bincount(inst, minlength=n)
+    loc = np.bincount(inst, weights=lp.ravel().astype(np.float64), minlength=n)
+    sums = np.stack([np.bincount(inst, weights=probs[k].ravel().astype(np.float64), minlength=n)
+                     for k in range(probs.shape[0])], 1)
+    out = {"uid": [], "true": [], "n_px": [], "frac_localised": [], "probs": []}
+    for k, b in enumerate(buildings, start=1):
+        out["uid"].append(b["uid"])
+        out["true"].append(b["subtype"])
+        out["n_px"].append(int(n_px[k]))
+        out["frac_localised"].append(float(loc[k] / n_px[k]) if n_px[k] else 0.0)
+        out["probs"].append((sums[k] / n_px[k]).tolist() if n_px[k] else [float("nan")] * probs.shape[0])
+    return out
+
+
+@torch.no_grad()
+def building_probabilities(loc_model: torch.nn.Module, dmg_model: torch.nn.Module, loader: PersistentClientLoader,
+                           prefix: str, clients: list[str], split_dir: Path, device, amp: bool = True) -> dict:
+    """{client: {pair_id: {uid, true, n_px, frac_localised, probs}}}: the same forward pass as xview2_evaluate, with
+    the softmax kept instead of the argmax. A building with no own pixel (covered by a later polygon) gets NaN probs."""
+    device = torch.device(device)
+    amp = amp and device.type == "cuda"
+    loc_model.eval()
+    dmg_model.eval()
+    out, n = {c: {} for c in clients}, len(prefix)
+    for key, batch in loader.run([(prefix + c, 0, 0) for c in clients]):
+        c = key[n:]
+        x, _ = dmg_batch_to_io(batch, device)
+        with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp):
+            lp = (torch.sigmoid(loc_model(x[:, :3]).float()).squeeze(1) > 0.5).cpu().numpy()
+            probs = torch.softmax(dmg_model(x).float(), dim=1).cpu().numpy()
+        for i, pid in enumerate(batch["pair_id"]):
+            out[c][pid] = _building_probs(Path(split_dir) / "labels" / f"{pid}_post_disaster.json", probs[i], lp[i])
+    return out
+
+
 def pooled_score(per_client: dict[str, dict]) -> dict:
     """xView2 score of the union of clients (TP / FP / FN summed first, as the official code does)."""
     s = XView2Scorer()

@@ -100,6 +100,7 @@ def test_sweep_never_scores_heldout(monkeypatch, tmp_path, data, part):
 
     monkeypatch.setattr(U, "train_centralized", fake_train_centralized)
     monkeypatch.setattr(U, "predict", lambda *a: pytest.fail("sweep must not predict"))
+    monkeypatch.setattr(U, "predict_with_probs", lambda *a: pytest.fail("sweep must not predict"))
     monkeypatch.setattr(U, "SWEEP_DIR", tmp_path)
     m = U.sweep_run("centralized", part, data, HOLDOUT, 0.01, "cpu", {"commit": "x", "dirty": False})
     assert seen == [set(data) - {HOLDOUT}] and m["val_loss"] == 0.01

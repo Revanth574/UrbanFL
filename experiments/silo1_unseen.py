@@ -73,6 +73,7 @@ from experiments.silo1_fl import COMMON as FL_COMMON
 from experiments.silo1_fl import CONFIGS as FL_CONFIGS
 from experiments.silo1_fl import SWEEP_DIR as FL_SWEEP_DIR
 from src.fl.checkpoint import resolve_checkpoint_dir, save_atomic
+from src.fl.probs import predict_with_probs, save_probabilities
 from src.fl.models import MLPHead, class_weights_from_counts
 from src.fl.partition import LABEL_SHORT, LABELS, load_partition
 from src.fl.runner import ClientData, run_fl
@@ -172,6 +173,7 @@ def train_fedavg(data: dict, train_events: list[str], lr: float, seed: int, devi
     model.load_state_dict(res["best_state"])
     info = {"best_round": res["best_round"], "best_fed_val_loss": res["best_fed_val_loss"],
             "federated_label_counts": hist.tolist(), "seen_test_predictions": res["test_predictions"],
+            "seen_test_probabilities": res.get("test_probabilities"),
             "history": [{k: h[k] for k in ("round", "fed_val_loss", "train_ce", "pooled_val_macro_f1")}
                         for h in res["history"]]}
     return model, info
@@ -258,14 +260,18 @@ def run_local(part, data: dict, seed: int, lrs: dict, device: str, git: dict, ck
     events, lr = sorted(data), lrs["local_only"]
     heldout = {e: heldout_set(data, e) for e in events}
     t0 = time.perf_counter()
-    models, predictions = {}, {}
+    models, predictions, probs = {}, {}, {}
     for c in events:
         model, info = train_local(data, c, lr, seed, device)
         save_atomic(model.state_dict(), ckpt_dir / f"local_only_{c}_seed{seed}.pt")
-        own = predict(model, data[c]["test"][0])
+        own, probs[f"{c}/own_test"] = predict_with_probs(model, data[c]["test"][0])
+        held = {}
+        for h in events:
+            if h != c:
+                held[h], probs[f"{c}/heldout/{h}"] = predict_with_probs(model, heldout[h][0])
         predictions[c] = {"own_test": {"tweet_ids": data[c]["test"][2], "y_true": data[c]["test"][1].tolist(),
                                        "y_pred": own.tolist()},
-                          "heldout": {h: predict(model, heldout[h][0]).tolist() for h in events if h != c}}
+                          "heldout": {h: p.tolist() for h, p in held.items()}}
         models[c] = {"best_epoch": info["best_epoch"], "best_val_loss": info["best_val_loss"],
                      "own_test": seen_test_score({c: predictions[c]["own_test"]}),
                      "heldout": {h: score(heldout[h][1], predictions[c]["heldout"][h], heldout[h][3])
@@ -278,8 +284,10 @@ def run_local(part, data: dict, seed: int, lrs: dict, device: str, git: dict, ck
         "heldout_rows": {h: {"tweet_ids": heldout[h][2], "split": heldout[h][3], "y_true": heldout[h][1].tolist()}
                          for h in events},
         "models": predictions}), encoding="utf-8")
+    save_probabilities(run_dir / "probabilities.npz", probs)
     metrics = {"models": models, "own_test_pooled": seen_test_score({c: p["own_test"] for c, p in predictions.items()}),
-               "training_git": git}
+               "training_git": git,
+               "probabilities_file": "probabilities.npz: '<model event>/own_test', '<model event>/heldout/<event>'"}
     write_metrics(run_dir / "metrics.json", metrics, seed=seed,
                   config=_config("local_only", lr, seed, device, shared_lr_meta(lrs, "local_only"),
                                  class_weights="each event's own train label counts",
@@ -301,13 +309,17 @@ def run_fold(method: str, part, data: dict, holdout: str, seed: int, lr: float, 
     save_atomic(model.state_dict(), ckpt_dir / f"{run_dir.parent.name}_{run_dir.name}.pt")
 
     X_h, y_h, ids_h, split_h = heldout_set(data, holdout)
-    pred_h = predict(model, X_h)
+    pred_h, p_h = predict_with_probs(model, X_h)
+    probs = {"heldout": p_h}
     if method == FL_NAME:
         seen = info.pop("seen_test_predictions")
+        probs.update({f"seen_test/{c}": p for c, p in (info.pop("seen_test_probabilities", None) or {}).items()})
         training = info
     else:
-        seen = {c: {"y_true": data[c]["test"][1].tolist(), "y_pred": predict(model, data[c]["test"][0]).tolist()}
-                for c in train_events}
+        seen = {}
+        for c in train_events:
+            pred_c, probs[f"seen_test/{c}"] = predict_with_probs(model, data[c]["test"][0])
+            seen[c] = {"y_true": data[c]["test"][1].tolist(), "y_pred": pred_c.tolist()}
         training = {"best_epoch": info["best_epoch"], "best_val_loss": info["best_val_loss"], "n_val": info["n_val"],
                     "history": info["history"]}
 
@@ -316,8 +328,10 @@ def run_fold(method: str, part, data: dict, holdout: str, seed: int, lr: float, 
         "heldout": {"event": holdout, "tweet_ids": ids_h, "split": split_h, "y_true": y_h.tolist(),
                     "y_pred": pred_h.tolist()},
         "seen_test": seen}), encoding="utf-8")
+    save_probabilities(run_dir / "probabilities.npz", probs)
     metrics = {"holdout_event": holdout, "train_events": train_events, "heldout": score(y_h, pred_h, split_h),
-               "seen_test": seen_test_score(seen), "training": training, "training_git": git}
+               "seen_test": seen_test_score(seen), "training": training, "training_git": git,
+               "probabilities_file": "probabilities.npz: 'heldout', 'seen_test/<event>'"}
     write_metrics(run_dir / "metrics.json", metrics, seed=seed,
                   config=_config(method, lr, seed, device, lr_meta, holdout_event=holdout, train_events=train_events,
                                  class_weights=("global, federated sum of the 9 training events' label histograms"
@@ -342,7 +356,8 @@ def sweep_run(method: str, part, data: dict, holdout: str, lr: float, device: st
     runtime = time.perf_counter() - t0
     if method == FL_NAME:
         info.pop("seen_test_predictions")
-        crit = {"criterion": "best federated val loss over the 9", "val_loss": info["best_fed_val_loss"],
+        info.pop("seen_test_probabilities", None)
+        crit ={"criterion": "best federated val loss over the 9", "val_loss": info["best_fed_val_loss"],
                 "best_round_or_epoch": info["best_round"],
                 "val_loss_curve": [h["fed_val_loss"] for h in info["history"]]}
     else:

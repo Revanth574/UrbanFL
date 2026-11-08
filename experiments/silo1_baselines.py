@@ -37,6 +37,7 @@ import numpy as np
 import torch
 
 from experiments.silo1_embed_cache import load_embeddings, require_single_cache, silo1_environment
+from src.fl.probs import predict_with_probs, save_probabilities
 from src.fl.models import MLPHead, class_weights
 from src.fl.partition import LABEL_SHORT, LABELS, load_partition
 from src.fl.runner import ClientData, client_generator, evaluate, run_fl
@@ -141,7 +142,7 @@ def run_method(method: str, part, seed: int, device: str, lr: float | None = Non
     """Returns (predictions {client: {y_true, y_pred}}, training info)."""
     clients = sorted(part.clients)
     data = {c: {s: client_arrays(part, c, s) for s in ("train", "val", "test")} for c in clients}
-    preds, info = {}, {}
+    preds, info, probs = {}, {}, {}
 
     if method == "majority_global":
         pooled_y = np.concatenate([data[c]["train"][1] for c in clients])
@@ -159,7 +160,7 @@ def run_method(method: str, part, seed: int, device: str, lr: float | None = Non
         train = train_adamw if recipe_of(method) == "adamw" else train_sgd
         for c in clients:
             model, info[c] = train(*data[c]["train"], *data[c]["val"], lr=lr, seed=seed, device=device)
-            preds[c] = predict(model, data[c]["test"][0])
+            preds[c], probs[c] = predict_with_probs(model, data[c]["test"][0])
         n_val = np.array([info[c]["n_val"] for c in clients], dtype=float)
         info["size_weighted_best_val_loss"] = float(
             (np.array([info[c]["best_val_loss"] for c in clients]) * n_val).sum() / n_val.sum())
@@ -171,13 +172,14 @@ def run_method(method: str, part, seed: int, device: str, lr: float | None = Non
         X_va = np.concatenate([data[c]["val"][0] for c in clients])
         y_va = np.concatenate([data[c]["val"][1] for c in clients])
         model, info = train(X_tr, y_tr, X_va, y_va, lr=lr, seed=seed, device=device)
-        preds = {c: predict(model, data[c]["test"][0]) for c in clients}
+        for c in clients:
+            preds[c], probs[c] = predict_with_probs(model, data[c]["test"][0])
 
     else:
         raise ValueError(method)
 
     predictions = {c: {"y_true": data[c]["test"][1].tolist(), "y_pred": preds[c].tolist()} for c in clients}
-    return predictions, info
+    return predictions, info, probs          # probs: {} for the majority baselines (constant predictors, no model)
 
 
 def sweep_score(method: str, info: dict) -> float:
@@ -204,11 +206,15 @@ def compute_metrics(predictions: dict) -> dict:
 
 def execute(method: str, part, seed: int, device: str, lr: float | None, run_dir, training_git: dict) -> dict:
     t0 = time.perf_counter()
-    predictions, info = run_method(method, part, seed, device, lr)
+    predictions, info, probs = run_method(method, part, seed, device, lr)
     runtime = time.perf_counter() - t0
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "predictions.json").write_text(json.dumps(predictions), encoding="utf-8")
-    metrics = {**compute_metrics(predictions), "training": info, "training_git": training_git}
+    if probs:
+        save_probabilities(run_dir / "probabilities.npz", probs)
+    metrics = {**compute_metrics(predictions), "training": info, "training_git": training_git,
+               "probabilities_file": "probabilities.npz (test, per client, LABELS order)" if probs else
+                                     "none: constant predictor without class probabilities"}
     write_metrics(run_dir / "metrics.json", metrics, seed=seed,
                   config={**CONFIG, "method": method, "recipe": recipe_of(method),
                           **({k: v for k, v in RECIPES[recipe_of(method)].items() if k != "choice_file"}

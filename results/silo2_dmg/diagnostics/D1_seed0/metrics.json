@@ -1,0 +1,491 @@
+{
+ "metrics": {
+  "label": "diagnostics (pre-registered D1 in docs/STAGE2_PROTOCOL.md, split seed 0 only); the 30-round, lr 1e-4 headline is unchanged whatever this shows",
+  "methods": {
+   "centralized": {
+    "offsets": {
+     "no-damage": 0.0,
+     "minor-damage": 0.5,
+     "major-damage": -0.25,
+     "destroyed": -0.75
+    },
+    "offset_fit": {
+     "val_harmonic_before": 0.33231679428115873,
+     "val_harmonic_after": 0.3983834242217027,
+     "cycles": 2,
+     "grid": [
+      -4.0,
+      8.0,
+      0.25
+     ],
+     "offset_at_grid_edge": []
+    },
+    "n_scored_test_pixels": 24540982,
+    "n_test_images": 388,
+    "test_loc_f1": 0.7783469842413496,
+    "without_offsets": {
+     "damage_f1": {
+      "no-damage": 0.8299054648877076,
+      "minor-damage": 0.1847701820021961,
+      "major-damage": 0.3241815670346377,
+      "destroyed": 0.6383492376248298
+     },
+     "damage_f1_harmonic": 0.3549789372282155,
+     "xview2_score": 0.4819893513321557,
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       15705680,
+       896957,
+       5541006
+      ],
+      "minor-damage": [
+       188042,
+       338734,
+       1320597
+      ],
+      "major-damage": [
+       457179,
+       1128460,
+       777694
+      ],
+      "destroyed": [
+       405617,
+       314430,
+       145167
+      ]
+     },
+     "confusion": {
+      "rows_true": [
+       "no-damage",
+       "minor-damage",
+       "major-damage",
+       "destroyed"
+      ],
+      "cols_pred": [
+       "not-localised",
+       "no-damage",
+       "minor-damage",
+       "major-damage",
+       "destroyed"
+      ],
+      "pixels": [
+       [
+        4141862,
+        15705680,
+        276295,
+        938567,
+        184282
+       ],
+       [
+        478658,
+        606999,
+        188042,
+        177703,
+        57237
+       ],
+       [
+        371047,
+        274704,
+        59032,
+        457179,
+        72911
+       ],
+       [
+        114316,
+        15254,
+        3407,
+        12190,
+        405617
+       ]
+      ]
+     }
+    },
+    "with_offsets": {
+     "damage_f1": {
+      "no-damage": 0.8182976267369181,
+      "minor-damage": 0.2430107477138122,
+      "major-damage": 0.3369903624099797,
+      "destroyed": 0.7126358327645421
+     },
+     "damage_f1_harmonic": 0.41204194446910597,
+     "xview2_score": 0.521933456400779,
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       15239009,
+       759944,
+       6007677
+      ],
+      "minor-damage": [
+       420238,
+       1529719,
+       1088401
+      ],
+      "major-damage": [
+       364663,
+       564698,
+       870210
+      ],
+      "destroyed": [
+       394662,
+       162166,
+       156122
+      ]
+     },
+     "confusion": {
+      "rows_true": [
+       "no-damage",
+       "minor-damage",
+       "major-damage",
+       "destroyed"
+      ],
+      "cols_pred": [
+       "not-localised",
+       "no-damage",
+       "minor-damage",
+       "major-damage",
+       "destroyed"
+      ],
+      "pixels": [
+       [
+        4141862,
+        15239009,
+        1337607,
+        446669,
+        81539
+       ],
+       [
+        478658,
+        473691,
+        420238,
+        106396,
+        29656
+       ],
+       [
+        371047,
+        269834,
+        178358,
+        364663,
+        50971
+       ],
+       [
+        114316,
+        16419,
+        13754,
+        11633,
+        394662
+       ]
+      ]
+     }
+    },
+    "reproduction": {
+     "exact": true,
+     "max_abs_count_diff": 0,
+     "committed_score": 0.4819893513321557,
+     "recomputed_score": 0.4819893513321557
+    },
+    "mean_softmax_test": {
+     "true_minor-damage": {
+      "no-damage": 0.46369647721259194,
+      "minor-damage": 0.250386848693538,
+      "major-damage": 0.2115392208067612,
+      "destroyed": 0.07437745328713644
+     },
+     "true_major-damage": {
+      "no-damage": 0.313425210545573,
+      "minor-damage": 0.1837469078857761,
+      "major-damage": 0.38853626197453467,
+      "destroyed": 0.11429161959413131
+     }
+    }
+   },
+   "fedavg": {
+    "offsets": {
+     "no-damage": 0.0,
+     "minor-damage": 0.75,
+     "major-damage": 0.5,
+     "destroyed": -0.25
+    },
+    "offset_fit": {
+     "val_harmonic_before": 0.019978990040788822,
+     "val_harmonic_after": 0.17180000096925044,
+     "cycles": 3,
+     "grid": [
+      -4.0,
+      8.0,
+      0.25
+     ],
+     "offset_at_grid_edge": []
+    },
+    "n_scored_test_pixels": 24540982,
+    "n_test_images": 388,
+    "test_loc_f1": 0.7927919535377942,
+    "without_offsets": {
+     "damage_f1": {
+      "no-damage": 0.8034660177812762,
+      "minor-damage": 0.005676497246499635,
+      "major-damage": 0.09371431655196859,
+      "destroyed": 0.6195545250140528
+     },
+     "damage_f1_harmonic": 0.021090013295828252,
+     "xview2_score": 0.25260059536841806,
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       15515948,
+       1859903,
+       5730738
+      ],
+      "minor-damage": [
+       4337,
+       15079,
+       1504302
+      ],
+      "major-damage": [
+       76408,
+       319377,
+       1158465
+      ],
+      "destroyed": [
+       370335,
+       274369,
+       180449
+      ]
+     },
+     "confusion": {
+      "rows_true": [
+       "no-damage",
+       "minor-damage",
+       "major-damage",
+       "destroyed"
+      ],
+      "cols_pred": [
+       "not-localised",
+       "no-damage",
+       "minor-damage",
+       "major-damage",
+       "destroyed"
+      ],
+      "pixels": [
+       [
+        5263178,
+        15515948,
+        13928,
+        252242,
+        201390
+       ],
+       [
+        400088,
+        1027746,
+        4337,
+        44477,
+        31991
+       ],
+       [
+        327522,
+        789059,
+        896,
+        76408,
+        40988
+       ],
+       [
+        114438,
+        43098,
+        255,
+        22658,
+        370335
+       ]
+      ]
+     }
+    },
+    "with_offsets": {
+     "damage_f1": {
+      "no-damage": 0.772968382650895,
+      "minor-damage": 0.10289894568368156,
+      "major-damage": 0.12240237105184379,
+      "destroyed": 0.6535972467464868
+     },
+     "damage_f1_harmonic": 0.19312856375831214,
+     "xview2_score": 0.37302758069215675,
+     "damage_tp_fp_fn": {
+      "no-damage": [
+       14362832,
+       1553275,
+       6883854
+      ],
+      "minor-damage": [
+       148578,
+       1230626,
+       1360061
+      ],
+      "major-damage": [
+       121233,
+       624787,
+       1113640
+      ],
+      "destroyed": [
+       308893,
+       85532,
+       241891
+      ]
+     },
+     "confusion": {
+      "rows_true": [
+       "no-damage",
+       "minor-damage",
+       "major-damage",
+       "destroyed"
+      ],
+      "cols_pred": [
+       "not-localised",
+       "no-damage",
+       "minor-damage",
+       "major-damage",
+       "destroyed"
+      ],
+      "pixels": [
+       [
+        5263178,
+        14362832,
+        1092852,
+        473250,
+        54574
+       ],
+       [
+        400088,
+        882833,
+        148578,
+        68259,
+        8881
+       ],
+       [
+        327522,
+        648353,
+        115688,
+        121233,
+        22077
+       ],
+       [
+        114438,
+        22089,
+        22086,
+        83278,
+        308893
+       ]
+      ]
+     }
+    },
+    "reproduction": {
+     "exact": true,
+     "max_abs_count_diff": 0,
+     "committed_score": 0.25260059536841806,
+     "recomputed_score": 0.25260059536841806
+    },
+    "mean_softmax_test": {
+     "true_minor-damage": {
+      "no-damage": 0.6034251583325809,
+      "minor-damage": 0.17692647003994805,
+      "major-damage": 0.14268433563831787,
+      "destroyed": 0.0769640359891384
+     },
+     "true_major-damage": {
+      "no-damage": 0.5312043150191528,
+      "minor-damage": 0.17832390567750825,
+      "major-damage": 0.1805014145791888,
+      "destroyed": 0.10997036472416707
+     }
+    }
+   }
+  },
+  "sources": {
+   "centralized": {
+    "metrics": "C:\\dev\\UrbanFL-gpu\\results\\silo2_dmg\\centralized_seed0\\metrics.json",
+    "training_commit": "c47923f95d3d6c1ca48f30a7181191f15c51cbec"
+   },
+   "fedavg": {
+    "metrics": "C:\\dev\\UrbanFL-gpu\\results\\silo2_dmg\\fedavg_seed0\\metrics.json",
+    "training_commit": "c47923f95d3d6c1ca48f30a7181191f15c51cbec"
+   }
+  },
+  "definitions": {
+   "scored_pixels": "post-target building pixels with a damage label (official score)",
+   "not_localised": "the method's stage-1 model predicts no building there (dp = 0)",
+   "mean_softmax": "damage-head softmax over the 4 classes, mean over all true-class test pixels (localised or not)",
+   "offsets": "added to the damage logits; no-damage fixed at 0; coordinate ascent over -4..8 step 0.25, val damage harmonic mean only"
+  },
+  "training_git": {
+   "commit": "28d34f114fdfcfe2b9ac63a7dbc3ea9d36094e1d",
+   "dirty": false
+  }
+ },
+ "seed": 0,
+ "config": {
+  "methods": [
+   "centralized",
+   "fedavg"
+  ],
+  "split_file": "data/splits/silo2_seed0.json",
+  "smoke_limit": null
+ },
+ "split_sizes": {
+  "hurricane-florence": {
+   "train": 214,
+   "train_before_building_filter": 217,
+   "val": 53,
+   "test": 47
+  },
+  "hurricane-harvey": {
+   "train": 220,
+   "train_before_building_filter": 226,
+   "val": 42,
+   "test": 41
+  },
+  "hurricane-matthew": {
+   "train": 153,
+   "train_before_building_filter": 159,
+   "val": 34,
+   "test": 38
+  },
+  "hurricane-michael": {
+   "train": 247,
+   "train_before_building_filter": 249,
+   "val": 46,
+   "test": 44
+  },
+  "mexico-earthquake": {
+   "train": 88,
+   "train_before_building_filter": 88,
+   "val": 17,
+   "test": 16
+  },
+  "midwest-flooding": {
+   "train": 178,
+   "train_before_building_filter": 186,
+   "val": 37,
+   "test": 36
+  },
+  "palu-tsunami": {
+   "train": 76,
+   "train_before_building_filter": 77,
+   "val": 17,
+   "test": 18
+  },
+  "santa-rosa-wildfire": {
+   "train": 150,
+   "train_before_building_filter": 152,
+   "val": 32,
+   "test": 38
+  },
+  "socal-fire": {
+   "train": 276,
+   "train_before_building_filter": 361,
+   "val": 136,
+   "test": 110
+  }
+ },
+ "runtime_s": 2049.843,
+ "git": {
+  "commit": "28d34f114fdfcfe2b9ac63a7dbc3ea9d36094e1d",
+  "dirty": false
+ },
+ "written_at": "2026-11-08T15:09:54",
+ "python": "3.11.9"
+}

@@ -1,0 +1,17 @@
+{
+ "rule": "After all three seeds finish, run one extra sweep point at lr 3e-5 (centralized, split seed 0, 10 epochs, best val loss). If its best val loss beats 1e-4's (0.9202) by more than 0.03, rerun stage 2 at 3e-5; otherwise keep 1e-4 and report the grid-edge check as done.",
+ "edge_lr": 3e-05,
+ "edge_best_val_loss": 1.0055085901396743,
+ "edge_best_epoch": 10,
+ "reference_lr": 0.0001,
+ "reference_best_val_loss": 0.9201758630347975,
+ "margin": 0.03,
+ "threshold": 0.8901758630347975,
+ "decision": "keep lr 0.0001; grid-edge check done",
+ "rerun_stage2": false,
+ "sweep_training_commit": "c47923f95d3d6c1ca48f30a7181191f15c51cbec",
+ "edge_training_git": {
+  "commit": "28d34f114fdfcfe2b9ac63a7dbc3ea9d36094e1d",
+  "dirty": false
+ }
+}

@@ -41,6 +41,7 @@ from experiments.silo1_baselines import CONFIG as BASELINE_CONFIG
 from experiments.silo1_baselines import EXPERIMENT_DIR as BASELINE_DIR
 from experiments.silo1_baselines import client_arrays, compute_metrics
 from experiments.silo1_embed_cache import require_single_cache, silo1_environment
+from src.fl.probs import predict_with_probs, save_probabilities
 from src.fl.algorithms import local_train
 from src.fl.models import MLPHead, class_weights_from_counts
 from src.fl.partition import LABELS, load_partition
@@ -94,6 +95,7 @@ def run_one(run_dir: Path, part, cfg: dict, lr: float, seed: int, device: str, t
 
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "predictions.json").write_text(json.dumps(res["test_predictions"]), encoding="utf-8")
+    save_probabilities(run_dir / "probabilities.npz", res["test_probabilities"])
     torch.save(res["best_state"], run_dir / "checkpoint.pt")      # git-ignored; consumed by --finetune
     metrics = {
         **compute_metrics(res["test_predictions"]),
@@ -190,12 +192,12 @@ def finetune(seed: int, device: str, git: dict) -> None:
     runtime = time.perf_counter() - t0
 
     for k in range(1, FT_MAX_EPOCHS + 1):
-        predictions, chosen = {}, {}
+        predictions, chosen, probs = {}, {}, {}
         for name, (c, states, val_losses) in traj.items():
             e = int(np.argmin(val_losses[:k + 1]))          # validation loss only
             model = MLPHead(c.X_train.shape[1], N_CLASSES, **COMMON["head"]).to(device)
             model.load_state_dict(states[e])
-            _, pred = evaluate(model, c.X_test, c.y_test, criterion)
+            pred, probs[name] = predict_with_probs(model, c.X_test)   # same argmax as evaluate()
             predictions[name] = {"y_true": c.y_test.cpu().numpy().tolist(), "y_pred": pred.tolist()}
             chosen[name] = {"epoch": e, "val_loss_by_epoch": val_losses[:k + 1]}
         n_val = np.array([len(traj[n][0].y_val) for n in chosen], dtype=float)
@@ -203,6 +205,7 @@ def finetune(seed: int, device: str, git: dict) -> None:
         run_dir = EXPERIMENT_DIR / f"ft{k}_{FT_BASE}_seed{seed}"
         run_dir.mkdir(parents=True, exist_ok=True)
         (run_dir / "predictions.json").write_text(json.dumps(predictions), encoding="utf-8")
+        save_probabilities(run_dir / "probabilities.npz", probs)
         metrics = {**compute_metrics(predictions),
                    "ft": {"max_epochs": k, "chosen": chosen,
                           "n_clients_fine_tuned": int(sum(v["epoch"] > 0 for v in chosen.values())),
