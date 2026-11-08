@@ -1,0 +1,154 @@
+{
+ "metrics": {
+  "purpose": "inference-only per-building class probabilities (roadmap phase A)",
+  "source_run": "results/silo2_dmg/local_only_seed2/metrics.json",
+  "source_training_commit": "c47923f95d3d6c1ca48f30a7181191f15c51cbec",
+  "classes": [
+   "no-damage",
+   "minor-damage",
+   "major-damage",
+   "destroyed"
+  ],
+  "buildings_per_file": {
+   "test": 20087,
+   "heldout": 7704
+  },
+  "reproduction_vs_committed_building_records": {
+   "test": {
+    "buildings_compared": 20087,
+    "n_px_equal": 20087,
+    "frac_localised_equal": 20087,
+    "exact": true
+   },
+   "heldout": {
+    "hurricane-florence": {
+     "buildings_compared": 856,
+     "n_px_equal": 856,
+     "frac_localised_equal": 856,
+     "exact": true
+    },
+    "hurricane-harvey": {
+     "buildings_compared": 856,
+     "n_px_equal": 856,
+     "frac_localised_equal": 856,
+     "exact": true
+    },
+    "hurricane-matthew": {
+     "buildings_compared": 856,
+     "n_px_equal": 856,
+     "frac_localised_equal": 856,
+     "exact": true
+    },
+    "hurricane-michael": {
+     "buildings_compared": 856,
+     "n_px_equal": 856,
+     "frac_localised_equal": 856,
+     "exact": true
+    },
+    "mexico-earthquake": {
+     "buildings_compared": 856,
+     "n_px_equal": 856,
+     "frac_localised_equal": 856,
+     "exact": true
+    },
+    "midwest-flooding": {
+     "buildings_compared": 856,
+     "n_px_equal": 856,
+     "frac_localised_equal": 856,
+     "exact": true
+    },
+    "palu-tsunami": {
+     "buildings_compared": 856,
+     "n_px_equal": 856,
+     "frac_localised_equal": 856,
+     "exact": true
+    },
+    "santa-rosa-wildfire": {
+     "buildings_compared": 856,
+     "n_px_equal": 856,
+     "frac_localised_equal": 856,
+     "exact": true
+    },
+    "socal-fire": {
+     "buildings_compared": 856,
+     "n_px_equal": 856,
+     "frac_localised_equal": 856,
+     "exact": true
+    }
+   }
+  },
+  "training_git": {
+   "commit": "80ce74d289fb3e42a47d49671341d85a96950ca5",
+   "dirty": false
+  }
+ },
+ "seed": 2,
+ "config": {
+  "method": "local_only",
+  "smoke_limit": null,
+  "heldout_per_model": true
+ },
+ "split_sizes": {
+  "hurricane-florence": {
+   "train": 214,
+   "train_before_building_filter": 223,
+   "val": 44,
+   "test": 43
+  },
+  "hurricane-harvey": {
+   "train": 199,
+   "train_before_building_filter": 206,
+   "val": 53,
+   "test": 49
+  },
+  "hurricane-matthew": {
+   "train": 156,
+   "train_before_building_filter": 162,
+   "val": 33,
+   "test": 36
+  },
+  "hurricane-michael": {
+   "train": 251,
+   "train_before_building_filter": 252,
+   "val": 46,
+   "test": 45
+  },
+  "mexico-earthquake": {
+   "train": 84,
+   "train_before_building_filter": 85,
+   "val": 20,
+   "test": 16
+  },
+  "midwest-flooding": {
+   "train": 176,
+   "train_before_building_filter": 184,
+   "val": 38,
+   "test": 36
+  },
+  "palu-tsunami": {
+   "train": 80,
+   "train_before_building_filter": 81,
+   "val": 15,
+   "test": 17
+  },
+  "santa-rosa-wildfire": {
+   "train": 158,
+   "train_before_building_filter": 160,
+   "val": 31,
+   "test": 31
+  },
+  "socal-fire": {
+   "train": 298,
+   "train_before_building_filter": 391,
+   "val": 116,
+   "test": 110
+  }
+ },
+ "runtime_s": 231.995,
+ "git": {
+  "commit": "80ce74d289fb3e42a47d49671341d85a96950ca5",
+  "dirty": false
+ },
+ "written_at": "2026-11-09T05:09:46",
+ "python": "3.11.9"
+}

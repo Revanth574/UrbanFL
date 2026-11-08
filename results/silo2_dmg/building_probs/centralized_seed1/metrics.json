@@ -1,0 +1,104 @@
+{
+ "metrics": {
+  "purpose": "inference-only per-building class probabilities (roadmap phase A)",
+  "source_run": "results/silo2_dmg/centralized_seed1/metrics.json",
+  "source_training_commit": "c47923f95d3d6c1ca48f30a7181191f15c51cbec",
+  "classes": [
+   "no-damage",
+   "minor-damage",
+   "major-damage",
+   "destroyed"
+  ],
+  "buildings_per_file": {
+   "test": 25376,
+   "heldout": 856
+  },
+  "reproduction_vs_committed_building_records": {
+   "test": {
+    "buildings_compared": 25376,
+    "n_px_equal": 25376,
+    "frac_localised_equal": 25376,
+    "exact": true
+   },
+   "heldout": {
+    "buildings_compared": 856,
+    "n_px_equal": 856,
+    "frac_localised_equal": 856,
+    "exact": true
+   }
+  },
+  "training_git": {
+   "commit": "80ce74d289fb3e42a47d49671341d85a96950ca5",
+   "dirty": false
+  }
+ },
+ "seed": 1,
+ "config": {
+  "method": "centralized",
+  "smoke_limit": null,
+  "heldout_per_model": false
+ },
+ "split_sizes": {
+  "hurricane-florence": {
+   "train": 222,
+   "train_before_building_filter": 229,
+   "val": 41,
+   "test": 42
+  },
+  "hurricane-harvey": {
+   "train": 212,
+   "train_before_building_filter": 220,
+   "val": 45,
+   "test": 41
+  },
+  "hurricane-matthew": {
+   "train": 160,
+   "train_before_building_filter": 167,
+   "val": 33,
+   "test": 32
+  },
+  "hurricane-michael": {
+   "train": 235,
+   "train_before_building_filter": 238,
+   "val": 50,
+   "test": 52
+  },
+  "mexico-earthquake": {
+   "train": 86,
+   "train_before_building_filter": 87,
+   "val": 16,
+   "test": 18
+  },
+  "midwest-flooding": {
+   "train": 170,
+   "train_before_building_filter": 178,
+   "val": 47,
+   "test": 36
+  },
+  "palu-tsunami": {
+   "train": 78,
+   "train_before_building_filter": 79,
+   "val": 18,
+   "test": 15
+  },
+  "santa-rosa-wildfire": {
+   "train": 158,
+   "train_before_building_filter": 160,
+   "val": 33,
+   "test": 29
+  },
+  "socal-fire": {
+   "train": 285,
+   "train_before_building_filter": 369,
+   "val": 132,
+   "test": 117
+  }
+ },
+ "runtime_s": 161.477,
+ "git": {
+  "commit": "80ce74d289fb3e42a47d49671341d85a96950ca5",
+  "dirty": false
+ },
+ "written_at": "2026-11-09T04:52:56",
+ "python": "3.11.9"
+}
