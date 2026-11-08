@@ -115,3 +115,7 @@ palu-tsunami and hurricane-michael.
 
 - 2026-11-08: Phase A in progress. The stage-2 campaign is done and committed (c7aca08). The `--post` steps are
   running. A1 is queued behind them, gated on the test suite.
+- 2026-11-08 08:42: the grid-edge check is done. lr 3e-5 reached a best val loss of 1.0055, against a threshold of
+  0.8902, so lr 1e-4 is kept as the pre-registered rule says. S1 is running.
+- 2026-11-08: the phase B feasibility desk research is written up in `docs/SILO3_V2_PLAN.md`. The computational part
+  waits for free commit memory above 3 GB.
