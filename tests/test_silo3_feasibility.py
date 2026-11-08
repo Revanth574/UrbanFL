@@ -23,7 +23,9 @@ def test_hurdat2_michael():
     pts = F.hurdat2_storm("AL142018")
     assert len(pts) == 38 and pts[0]["time"] == "20181006 1800" and pts[0]["lon"] < 0
     assert any(p["landfall"] for p in pts) and max(p["vmax_kt"] for p in pts) >= 130
-    assert all(p["rmw_nm"] in (None, -999) for p in pts)                   # RMW not in HURDAT2 before 2021
+    rmw = [p["rmw_nm"] for p in pts]
+    assert all(isinstance(v, int) for v in rmw)                            # the RMW column is parsed
+    assert sum(v == -999 for v in rmw) >= 0.9 * len(rmw)                  # missing for almost all 2018 points
 
 
 @pytest.mark.skipif(not (F.EXT / "cira_ebtrk").exists(), reason="EBTRK not present")

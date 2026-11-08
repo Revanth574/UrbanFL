@@ -28,6 +28,8 @@ def test_test_rows_never_used_for_training(monkeypatch, part, method):
 
     monkeypatch.setattr(B, "train_sgd", fake_train_sgd)
     monkeypatch.setattr(B, "predict", lambda model, X: np.zeros(len(X), dtype=int))
+    monkeypatch.setattr(B, "predict_with_probs", lambda model, X: (np.zeros(len(X), dtype=int),
+                                                                    np.zeros((len(X), 9), dtype=np.float32)))
 
     B.run_method(method, part, seed=0, device="cpu", lr=0.1)
 

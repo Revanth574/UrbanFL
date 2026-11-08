@@ -196,3 +196,24 @@ How it is run:
   overwrites or resumes a campaign run.
 - **Reporting.** It is labelled post-hoc and compared against seed-0 local-only (0.578) and seed-0 centralized
   (0.482). One seed can show a large effect but cannot establish a small one.
+
+### A1 result (post-hoc, split seed 0)
+
+Ran 2026-11-08 23:17 to 2026-11-09 ~01:30 from commit e236b9a with a clean tree. Results:
+`results/silo2_dmg/ablation/A1_local_only_pooled_weights_seed0/`.
+
+| Run (seed 0, test) | Score | Loc F1 | Damage HM | no | minor | major | destroyed | Held-out |
+|---|---|---|---|---|---|---|---|---|
+| Local-only, own class weights (campaign) | 0.578 | 0.809 | 0.479 | 0.862 | 0.316 | 0.379 | 0.721 | 0.134 |
+| **A1: local-only, pooled class weights** | **0.564** | 0.809 | 0.460 | 0.832 | 0.319 | 0.341 | 0.694 | 0.127 |
+| Centralized, pooled class weights (campaign) | 0.482 | 0.778 | 0.355 | 0.830 | 0.185 | 0.324 | 0.638 | 0.222 |
+
+- **With the pooled weights, local-only loses only 0.014** (0.578 → 0.564) and keeps 0.082 of its 0.096 lead over
+  centralized.
+- **So the lead comes mainly from per-event specialisation** (one model per event, each starting from its own stage-1
+  model), not from per-client class weighting.
+- The class weighting adds a small amount on major-damage and destroyed (−0.038 and −0.027 F1 without it). Minor
+  damage is unchanged.
+- Part of the lead is localisation (0.809 vs 0.778), because the per-event stage-1 models localise better on their own
+  events. That accounts for 0.3 × 0.031 ≈ 0.009 of the score difference.
+- **Post-hoc and one seed.** It explains the headline comparison and does not replace it.
