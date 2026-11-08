@@ -60,7 +60,7 @@ from src.fl.partition_xbd import load_xbd_partition
 from src.fl.seg_eval import weighted_loss
 from src.fl.seg_fl import SegFLConfig, client_seed, run_seg_fedavg
 from src.fl.seg_train import TrainConfig, train
-from src.fl.utils import RESULTS_DIR, require_clean_tree, set_seed, write_metrics
+from src.fl.utils import RESULTS_DIR, holm, require_clean_tree, set_seed, write_metrics
 from src.fl.xbd_data import DAMAGE_CLASSES, XBDPairDataset, damage_pixel_counts, has_classified_building
 
 EXPERIMENT_DIR = RESULTS_DIR / "silo2_dmg"
@@ -525,6 +525,42 @@ def run_sensitivity(name: str, device, git, ckpt_base, stage1_root: Path, limit=
     return res
 
 
+A1_LABEL = ("POST-HOC ablation (proposed 2026-11-08 after seeing the three-seed results; docs/STAGE2_PROTOCOL.md): "
+            "local-only on split seed 0 with the POOLED class weights instead of each client's own, everything else "
+            "as the campaign's local-only")
+
+
+def run_ablation_a1(device, git, ckpt_base, stage1_root: Path, limit=None, epochs_override=None,
+                    out_root=EXPERIMENT_DIR) -> dict:
+    """A1: run_per_client exactly as run_local_only, except weights_of = the seed's pooled weights for every client.
+    lr = the campaign's sweep choice. Own result directory and checkpoint tag."""
+    choice = _load(out_root / "lr_sweep" / "choice.json")
+    if choice is None:
+        raise FileNotFoundError("A1 needs the campaign's lr sweep (lr_sweep/choice.json)")
+    lr, epochs = choice["lr"], epochs_override or EPOCHS
+    data = DmgData(0, limit)
+    run_dir = out_root / "ablation" / "A1_local_only_pooled_weights_seed0"
+    res = completed(run_dir, git, allow_dirty=limit is not None)
+    if res is not None:
+        print("A1: already completed at this commit, skipping", flush=True)
+        return res
+    t0 = time.perf_counter()
+    srcs = {e: stage1_source("local_only", data.seed, stage1_root, e) for e in data.clients}
+    pooled = data.weights()
+    res, b = run_per_client(data, lr, epochs, device, git, ckpt_base, "abl_A1_local_only", "local_only",
+                            init_of=lambda e: srcs[e]["best_model"], loc_of=lambda e: srcs[e]["best_model"],
+                            weights_of=lambda e: pooled, epoch0=False, sources={"stage1_by_client": srcs})
+    res = {**res, "ablation": {"name": "A1", "label": A1_LABEL, "class_weights": "pooled", "weights": pooled.tolist(),
+                               "compare_with": {"local_only (own weights)": "local_only_seed0",
+                                                "centralized (pooled weights)": "centralized_seed0"}}}
+    write_run(run_dir, "local_only", res, b, data, lr, git, time.perf_counter() - t0,
+              {"epochs": epochs, "class_weights": "pooled (A1 ablation)", "ablation": "A1"})
+    prune_run(res)
+    print(f"A1: test xView2 score {res['test_xview2_score']:.4f} (damage harmonic "
+          f"{res['test_pooled']['damage_f1_harmonic']:.4f})", flush=True)
+    return res
+
+
 def class_stats(seeds: list[int]) -> dict:
     """Damage-pixel counts and the resulting class weights per split seed (pooled = federated sum, and per client)."""
     out = {"rule": CLASS_WEIGHTS, "classes": list(DAMAGE_CLASSES), "seeds": {}}
@@ -639,6 +675,23 @@ def measure(device, git, ckpt_base, stage1_root: Path) -> dict:
     return metrics
 
 
+def paired_comparisons(runs: dict) -> dict:
+    """runs = {method: {seed: metrics}}. Every method pair with >= 2 common seeds: paired t-test on test_xview2_score,
+    plus Holm-Bonferroni adjusted p-values over that whole family of comparisons."""
+    ms = lambda v: {"mean": float(np.mean(v)), "std": float(np.std(v, ddof=1)) if len(v) > 1 else 0.0, "n": len(v)}  # noqa: E731
+    out = {}
+    pairs = [(a, b) for a in METHODS for b in METHODS if a != b and METHODS.index(a) > METHODS.index(b)]
+    for a, b in pairs:
+        common = sorted(set(runs.get(a, {})) & set(runs.get(b, {})))
+        if len(common) >= 2:
+            x = np.array([runs[a][s]["test_xview2_score"] for s in common])
+            y = np.array([runs[b][s]["test_xview2_score"] for s in common])
+            out[f"{a}_minus_{b}"] = {**ms(x - y), "seeds": common, "p_paired_t": float(sstats.ttest_rel(x, y).pvalue)}
+    for k, p in holm({k: v["p_paired_t"] for k, v in out.items()}).items():
+        out[k]["p_paired_t_holm"] = p
+    return out
+
+
 def summarize(seeds: list[int]) -> dict:
     runs = {m: {s: _load(EXPERIMENT_DIR / f"{m}_seed{s}" / "metrics.json") for s in seeds} for m in METHODS}
     runs = {m: {s: r["metrics"] for s, r in rs.items() if r} for m, rs in runs.items()}
@@ -656,14 +709,9 @@ def summarize(seeds: list[int]) -> dict:
             "test_xview2_score_excl_socal_fire (sensitivity)":
                 ms([r["test_xview2_score_excl_socal_fire"] for r in rs.values()]),
             "heldout_xview2_score": ms([r["heldout_xview2_score"] for r in rs.values()])}
-    pairs = [(a, b) for a in METHODS for b in METHODS if a != b and METHODS.index(a) > METHODS.index(b)]
-    for a, b in pairs:
-        common = sorted(set(runs.get(a, {})) & set(runs.get(b, {})))
-        if len(common) >= 2:
-            x = np.array([runs[a][s]["test_xview2_score"] for s in common])
-            y = np.array([runs[b][s]["test_xview2_score"] for s in common])
-            out["paired"][f"{a}_minus_{b}"] = {**ms(x - y), "seeds": common,
-                                               "p_paired_t": float(sstats.ttest_rel(x, y).pvalue)}
+    out["paired"] = paired_comparisons(runs)
+    out["paired_note"] = ("paired t-test over split seeds on test_xview2_score; p_paired_t_holm = Holm-Bonferroni "
+                          "within the family of all pairwise method comparisons listed here")
     EXPERIMENT_DIR.mkdir(parents=True, exist_ok=True)
     (EXPERIMENT_DIR / "summary.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
     print(json.dumps(out, indent=1))
@@ -690,6 +738,7 @@ def main() -> None:
     ap.add_argument("--edge-check", action="store_true", help="pre-registered lr 3e-5 grid-edge check")
     ap.add_argument("--sensitivity", nargs="+", choices=sorted(SENSITIVITY), help="pre-registered S1 / S2 (seed 0)")
     ap.add_argument("--diagnostics", action="store_true", help="pre-registered D1 (experiments.silo2_dmg_diag)")
+    ap.add_argument("--ablation", choices=["A1"], help="post-hoc A1: local-only with pooled class weights (seed 0)")
     args = ap.parse_args()
     if args.summarize:
         summarize(args.seeds)
@@ -731,6 +780,10 @@ def main() -> None:
     if args.diagnostics:
         from experiments.silo2_dmg_diag import run_diagnostics
         run_diagnostics(device, git, stage1_root, args.smoke, out_root)
+        return
+    if args.ablation == "A1":
+        run_ablation_a1(device, git, args.checkpoint_dir, stage1_root, args.smoke,
+                        (args.epochs or 1) if args.smoke is not None else None, out_root)
         return
     choice = _load(out_root / "lr_sweep" / "choice.json")
     if choice is None:

@@ -76,8 +76,8 @@ from src.fl.checkpoint import resolve_checkpoint_dir, save_atomic
 from src.fl.models import MLPHead, class_weights_from_counts
 from src.fl.partition import LABEL_SHORT, LABELS, load_partition
 from src.fl.runner import ClientData, run_fl
-from src.fl.utils import (RESULTS_DIR, accuracy, d4_metrics, macro_f1, per_class_report, require_clean_tree,
-                          write_metrics)
+from src.fl.utils import (RESULTS_DIR, accuracy, d4_metrics, holm, macro_f1, per_class_report,  # noqa: F401 (holm)
+                          require_clean_tree, write_metrics)
 
 EXPERIMENT_DIR = RESULTS_DIR / "silo1_unseen"
 SWEEP_DIR = EXPERIMENT_DIR / "lr_sweep"
@@ -431,16 +431,6 @@ def _ms(vals) -> dict:
     vals = np.asarray(vals, dtype=float)
     return {"mean": float(vals.mean()), "std": float(vals.std(ddof=1)) if len(vals) > 1 else 0.0, "n": len(vals),
             "values": vals.tolist()}
-
-
-def holm(pvals: dict) -> dict:
-    """Holm-Bonferroni step-down adjusted p-values within one family."""
-    order = sorted(pvals, key=pvals.get)
-    adj, running = {}, 0.0
-    for i, k in enumerate(order):
-        running = max(running, min(1.0, (len(order) - i) * pvals[k]))
-        adj[k] = running
-    return adj
 
 
 def shared_fold_dir(method: str, holdout: str, seed: int) -> Path:

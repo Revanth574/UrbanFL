@@ -153,6 +153,16 @@ def d4_metrics(y_true_by_client: dict[str, Sequence[int]],
     }
 
 
+def holm(pvals: dict) -> dict:
+    """Holm-Bonferroni step-down adjusted p-values within one family ({name: p} -> {name: adjusted p})."""
+    order = sorted(pvals, key=pvals.get)
+    adj, running = {}, 0.0
+    for i, k in enumerate(order):
+        running = max(running, min(1.0, (len(order) - i) * pvals[k]))
+        adj[k] = running
+    return adj
+
+
 # ── Run logging ────────────────────────────────────────────────────────────
 
 def git_info() -> dict:

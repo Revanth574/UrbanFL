@@ -107,3 +107,47 @@ How these are run:
   - Fitted only on the validation split to maximise the validation damage harmonic mean (pooled TP/FP/FN, as in the
     official score), then applied unchanged to test.
   - Test scores are reported both without and with the offsets.
+
+## Campaign outcome (2026-11-08 01:21)
+
+All 13 steps finished on the first attempt, and the summary step exited with 0. Results are committed in c7aca08
+(`results/silo2_dmg/`). Official xView2 test score, mean ± std over split seeds 0–2:
+
+| Method | Score | Damage harmonic mean |
+|---|---|---|
+| Centralized | 0.426 ± 0.049 | 0.269 |
+| Local-only | 0.571 ± 0.018 | 0.468 |
+| FedAvg | 0.246 ± 0.005 | 0.010 |
+| FedAvg+FT | 0.575 ± 0.007 | 0.470 |
+
+### Class weights each method actually used (from the runs' `metrics.json`)
+
+| Method | Class weights |
+|---|---|
+| Centralized | The seed's pooled weights. Seed 0: 0.357 / 2.359 / 1.812 / 4.451 (no / minor / major / destroyed). |
+| FedAvg | The same pooled weights, obtained as the federated sum of the clients' 4-bin histograms. |
+| **FedAvg+FT** | **The same pooled weights for every client, during fine-tuning too.** On each seed all 9 clients record one identical vector, equal to centralized's. |
+| Local-only | Each client's own weights, capped at 10. They often hit the cap for destroyed, e.g. 0.39 / 5.48 / 0.83 / 10.00 for one hurricane client at seed 0. |
+
+So FedAvg+FT and local-only, which tie at the top, differ in both their starting model and their class weights.
+FedAvg+FT reaches the same score with pooled weights.
+
+## A1: class-weight ablation (post-hoc)
+
+Proposed on 2026-11-08 **after seeing the three-seed results**, so it is post-hoc, not pre-registered. The rule,
+verbatim as decided:
+
+> A1: local-only stage 2 on split seed 0 using the pooled class weights instead of each client's own, everything else
+> unchanged. Tests whether local-only's lead over centralized comes from per-event specialisation or from per-client
+> class weighting.
+
+How it is run:
+
+- **Order.** After the pre-registered follow-ups (`--post`) and before the Silo 1 reruns.
+- **Same as the campaign's local-only otherwise.** Each client starts from its own stage-1 local-only model, uses the
+  same lr (1e-4), 30 epochs and validation every 2nd epoch plus the final one, and selects its epoch on its own val
+  set. The loss weights are the seed's pooled weights, the same vector as centralized and FedAvg.
+- **Separate outputs.** It writes to `results/silo2_dmg/ablation/` with its own checkpoint directories, so it never
+  overwrites or resumes a campaign run.
+- **Reporting.** It is labelled post-hoc and compared against seed-0 local-only (0.578) and seed-0 centralized
+  (0.482). One seed can show a large effect but cannot establish a small one.
