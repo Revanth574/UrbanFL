@@ -739,6 +739,8 @@ def main() -> None:
     ap.add_argument("--sensitivity", nargs="+", choices=sorted(SENSITIVITY), help="pre-registered S1 / S2 (seed 0)")
     ap.add_argument("--diagnostics", action="store_true", help="pre-registered D1 (experiments.silo2_dmg_diag)")
     ap.add_argument("--ablation", choices=["A1"], help="post-hoc A1: local-only with pooled class weights (seed 0)")
+    ap.add_argument("--building-probs", action="store_true",
+                    help="inference only: per-building class probabilities from the best models (--seeds)")
     args = ap.parse_args()
     if args.summarize:
         summarize(args.seeds)
@@ -780,6 +782,10 @@ def main() -> None:
     if args.diagnostics:
         from experiments.silo2_dmg_diag import run_diagnostics
         run_diagnostics(device, git, stage1_root, args.smoke, out_root)
+        return
+    if args.building_probs:
+        from experiments.silo2_dmg_probs import run_building_probs
+        run_building_probs(args.seeds, device, git, args.smoke, out_root)
         return
     if args.ablation == "A1":
         run_ablation_a1(device, git, args.checkpoint_dir, stage1_root, args.smoke,

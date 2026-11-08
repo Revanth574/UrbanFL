@@ -27,6 +27,7 @@ import torch.nn as nn
 from src.fl.algorithms import ALGORITHMS, fedavg_aggregate, local_train
 from src.fl.dp import DEFAULT_DELTA, ClientLevelAccountant, dp_aggregate, poisson_sample
 from src.fl.models import MLPHead
+from src.fl.probs import predict_with_probs
 from src.fl.utils import d4_metrics, macro_f1, set_seed
 
 BYTES_PER_PARAM = 4  # float32 on the wire
@@ -172,20 +173,22 @@ def run_fl(algorithm: str, clients: list[ClientData], rounds: int, local_epochs:
 
     final_state = {k: v.detach().clone() for k, v in global_model.state_dict().items()}
 
-    def predict_tests() -> dict:
-        out = {}
-        for c, crit in zip(clients, criteria):
-            _, pred = evaluate(global_model, c.X_test, c.y_test, crit)
+    def predict_tests() -> tuple[dict, dict]:
+        """Predictions exactly as before (argmax of the same forward pass) plus softmax probabilities."""
+        out, probs = {}, {}
+        for c in clients:
+            pred, probs[c.name] = predict_with_probs(global_model, c.X_test)
             out[c.name] = {"y_true": c.y_test.cpu().numpy().tolist(), "y_pred": pred.tolist()}
-        return out
+        return out, probs
 
-    final_test_predictions = predict_tests()          # last-round model (the DP-clean release)
+    final_test_predictions, final_test_probabilities = predict_tests()   # last-round model (the DP-clean release)
     global_model.load_state_dict(best["state"])
-    test_predictions = predict_tests()                # best federated-val-loss checkpoint
+    test_predictions, test_probabilities = predict_tests()               # best federated-val-loss checkpoint
 
     return {"history": history, "best_round": best["round"], "best_fed_val_loss": best["loss"],
             "best_state": best["state"], "final_state": final_state, "test_predictions": test_predictions,
-            "final_test_predictions": final_test_predictions,
+            "final_test_predictions": final_test_predictions, "test_probabilities": test_probabilities,
+            "final_test_probabilities": final_test_probabilities,
             "n_params": n_params, "clients_per_round": m, "bytes_per_round": bytes_per_round,
             "total_bytes": sum(h["bytes"] for h in history),
             "epsilon_final": accountant.epsilon() if accountant is not None else None}
