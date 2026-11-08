@@ -59,6 +59,8 @@ HUMAID_TO_SILO1 = {   # draft mapping (docs/SILO3_V2_PLAN.md 3.5); None = exclud
 }
 DAMAGE = ("no-damage", "minor-damage", "major-damage", "destroyed", "un-classified")
 FOOTPRINT_BUFFER_M, FACILITY_BUFFER_M, MAX_GRAPH_AREA_KM2 = 300, 25_000, 4_000
+OVERPASS_ENDPOINTS = ("https://overpass-api.de/api", "https://overpass.kumi.systems/api",
+                      "https://maps.mail.ru/osm/tools/overpass/api")
 FETCHED: list[dict] = []
 
 
@@ -91,8 +93,10 @@ def session():
 def fetch_json(url: str, source: str, name: str, licence: str, params: dict | None = None):
     path = EXT / source / name
     path.parent.mkdir(parents=True, exist_ok=True)
-    r = session().get(url, params=params, timeout=120)
+    r = session().get(url, params=params, timeout=120, headers={"Accept": "application/json"})
     r.raise_for_status()
+    if "json" not in r.headers.get("content-type", "").lower():   # e.g. a retired API redirecting to a web app
+        raise ValueError(f"non-JSON response ({r.headers.get('content-type')}) from {r.url}: endpoint moved or retired")
     path.write_bytes(r.content)
     record(source, path, r.url, licence)
     return r.json()
@@ -172,7 +176,17 @@ def osm_event(event: str, xb: dict) -> dict:
     fac_poly = fp.buffer(FACILITY_BUFFER_M).to_crs("EPSG:4326").iloc[0]
     tags = {"amenity": ["hospital", "fire_station"], "healthcare": "hospital", "emergency": "ambulance_station"}
     try:
-        feats = ox.features_from_polygon(fac_poly, tags)
+        feats, served_by, errors = None, None, []
+        for endpoint in OVERPASS_ENDPOINTS:            # public mirrors: the main server is often at capacity
+            ox.settings.overpass_url = endpoint
+            try:
+                feats, served_by = ox.features_from_polygon(fac_poly, tags), endpoint
+                break
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"{endpoint}: {type(e).__name__}")
+        ox.settings.overpass_url = OVERPASS_ENDPOINTS[0]
+        if feats is None:
+            raise RuntimeError("; ".join(errors))
         fpath = EXT / "osm" / f"{event}_facilities_25km.geojson"
         feats[["geometry"] + [c for c in ("name", "amenity", "healthcare", "emergency", "beds") if c in feats]].to_file(
             fpath, driver="GeoJSON")
@@ -180,7 +194,7 @@ def osm_event(event: str, xb: dict) -> dict:
         col = lambda k: feats[k] if k in feats else None   # noqa: E731
         hosp = ((col("amenity") == "hospital") if col("amenity") is not None else False) | \
                ((col("healthcare") == "hospital") if col("healthcare") is not None else False)
-        facilities = {"hospitals": int(np.sum(hosp)),
+        facilities = {"overpass_endpoint": served_by, "hospitals": int(np.sum(hosp)),
                       "hospitals_with_beds_tag": int(np.sum(hosp & feats["beds"].notna())) if "beds" in feats else 0,
                       "fire_stations": int(np.sum(col("amenity") == "fire_station")) if col("amenity") is not None else 0,
                       "ambulance_stations": int(np.sum(col("emergency") == "ambulance_station"))
