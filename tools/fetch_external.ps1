@@ -56,7 +56,8 @@ foreach ($it in $items) {
     New-Item -ItemType Directory -Force (Split-Path $path -Parent) | Out-Null
     $key = "$($it.source)/$($it.file)"
     if ((Test-Path $path) -and $old.ContainsKey($key) -and $old[$key].sha256 -eq (Get-FileHash $path -Algorithm SHA256).Hash.ToLower()) {
-        $entries.Add($old[$key]); "keep  $key"; continue
+        $kept = $old[$key]; $kept.licence = $it.licence; $kept.url = $it.url   # metadata always from this script
+        $entries.Add($kept); "keep  $key"; continue
     }
     if (Test-Path $path) {           # placed by hand (e.g. a site that needs terms accepted in a browser)
         $entries.Add([ordered]@{ source = $it.source; file = $it.file; url = $it.url; licence = $it.licence; status = "manual download";
