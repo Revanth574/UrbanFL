@@ -1,0 +1,159 @@
+{
+ "metrics": {
+  "source": "USGS data release doi:10.5066/F7VH5N3N",
+  "coverage": {
+   "buildings": 23014,
+   "in_any_mapped_boundary": 2274,
+   "in_any_inundation": 1591,
+   "share_in_any_mapped_boundary": 0.09880942035282872,
+   "share_in_any_inundation": 0.06913183279742766,
+   "unknown_flood_status": 20740,
+   "note": "outside every mapped boundary = flood status unknown (not mapped), not 'dry'",
+   "by_damage_class": {
+    "no-damage": {
+     "buildings": 11423,
+     "in_mapped_boundary": 1242,
+     "in_inundation": 703,
+     "share_in_mapped_boundary": 0.10872800490238992,
+     "share_inundated_of_mapped": 0.5660225442834138
+    },
+    "minor-damage": {
+     "buildings": 2663,
+     "in_mapped_boundary": 249,
+     "in_inundation": 179,
+     "share_in_mapped_boundary": 0.09350356740518212,
+     "share_inundated_of_mapped": 0.7188755020080321
+    },
+    "major-damage": {
+     "buildings": 8238,
+     "in_mapped_boundary": 615,
+     "in_inundation": 574,
+     "share_in_mapped_boundary": 0.07465404224326293,
+     "share_inundated_of_mapped": 0.9333333333333333
+    },
+    "destroyed": {
+     "buildings": 401,
+     "in_mapped_boundary": 59,
+     "in_inundation": 43,
+     "share_in_mapped_boundary": 0.14713216957605985,
+     "share_inundated_of_mapped": 0.7288135593220338
+    },
+    "un-classified": {
+     "buildings": 289,
+     "in_mapped_boundary": 109,
+     "in_inundation": 92,
+     "share_in_mapped_boundary": 0.3771626297577855,
+     "share_inundated_of_mapped": 0.8440366972477065
+    }
+   },
+   "per_reach": {
+    "Brazos_upper": {
+     "files": {
+      "boundary": "brazos_upper_bndy.shp",
+      "inundation": "brazos_upper_final.shp",
+      "hwm": "brazos_upper_hwm.shp"
+     },
+     "buildings_in_mapped_boundary": 1295,
+     "buildings_in_inundation": 1034,
+     "hwm_points": 44,
+     "hwm_in_xbd_footprint": 2
+    },
+    "Brazos_lower": {
+     "files": {
+      "boundary": "brazos_lower_bndy.shp",
+      "inundation": "brazos_lower_final.shp",
+      "hwm": "brazos_lower_hwm.shp"
+     },
+     "buildings_in_mapped_boundary": 0,
+     "buildings_in_inundation": 0,
+     "hwm_points": 8,
+     "hwm_in_xbd_footprint": 0
+    },
+    "San_Bernard_upper": {
+     "files": {
+      "boundary": "bnd_sanbernard_upper.shp",
+      "hwm": "hwm_sanbernard_upper.shp",
+      "inundation": "polygon_sanbernard_upper.shp"
+     },
+     "buildings_in_mapped_boundary": 0,
+     "buildings_in_inundation": 0,
+     "hwm_points": 7,
+     "hwm_in_xbd_footprint": 0
+    },
+    "San_Bernard_middle": {
+     "files": {
+      "boundary": "bnd_sanbernard_middle.shp",
+      "hwm": "hwm_sanbernard_middle.shp",
+      "inundation": "polygon_polygon_middle.shp"
+     },
+     "buildings_in_mapped_boundary": 0,
+     "buildings_in_inundation": 0,
+     "hwm_points": 17,
+     "hwm_in_xbd_footprint": 0
+    },
+    "San_Bernard_lower": {
+     "files": {
+      "boundary": "bnd_sandbernard_lower.shp",
+      "hwm": "hwm_sanbernard_lower.shp",
+      "inundation": "polygon_sanbernard_lower.shp"
+     },
+     "buildings_in_mapped_boundary": 0,
+     "buildings_in_inundation": 0,
+     "hwm_points": 10,
+     "hwm_in_xbd_footprint": 0
+    },
+    "San_Jacinto": {
+     "files": {
+      "boundary": "sj_bndy.shp",
+      "inundation": "sj_final.shp",
+      "hwm": "sj_hwm.shp"
+     },
+     "buildings_in_mapped_boundary": 979,
+     "buildings_in_inundation": 557,
+     "hwm_points": 105,
+     "hwm_in_xbd_footprint": 3
+    }
+   }
+  },
+  "depth_rasters": {
+   "brazos_upper_file": "Depth_Brazos_upper/brazos_lower_depth.tif",
+   "brazos_lower_file": "Depth_Brazos_lower/brazos_lower_depth.tif",
+   "same_sha256": false,
+   "depth_at_buildings": "missing (no raster reader installed)"
+  },
+  "damage_counts": {
+   "major-damage": 8238,
+   "minor-damage": 2663,
+   "no-damage": 11423,
+   "un-classified": 289,
+   "destroyed": 401
+  },
+  "training_git": {
+   "commit": "b2d5a99d6be6956e202bfbb50112e8c51686c5ef",
+   "dirty": false
+  }
+ },
+ "seed": 0,
+ "config": {
+  "event": "hurricane-harvey",
+  "reaches": [
+   "Brazos_upper",
+   "Brazos_lower",
+   "San_Bernard_upper",
+   "San_Bernard_middle",
+   "San_Bernard_lower",
+   "San_Jacinto"
+  ],
+  "source_dir": "C:\\data\\external\\usgs_harvey_inundation"
+ },
+ "split_sizes": {
+  "buildings": 23014
+ },
+ "runtime_s": 279.26,
+ "git": {
+  "commit": "b2d5a99d6be6956e202bfbb50112e8c51686c5ef",
+  "dirty": false
+ },
+ "written_at": "2026-11-09T13:24:59",
+ "python": "3.11.9"
+}
