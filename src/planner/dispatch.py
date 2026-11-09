@@ -45,11 +45,21 @@ def access_times(tt: np.ndarray, lay: Layout) -> np.ndarray:
     return tt[np.ix_(bases, range(lay.n_zones))].min(0)
 
 
-def zone_priority(remaining: np.ndarray, access_min: np.ndarray) -> np.ndarray:
-    """Score per zone for the next visit; the highest score gets it. remaining = expected patients not yet covered by
-    the plan (may be fractional or <= 0), access_min = fastest base-to-zone travel time (minutes, > 0)."""
-    # TODO(user): the planner's core decision rule -- see the request in the conversation.
-    raise NotImplementedError
+def zone_priority(remaining: np.ndarray, access_min: np.ndarray, on_scene_min: float) -> np.ndarray:
+    """Score per zone for the next visit; the highest score gets it (ties: lowest zone id, via np.argmax).
+
+        score = remaining / (access_min + on_scene_min)
+
+    i.e. expected patients covered per minute of ambulance time to reach and work the zone. on_scene_min is the
+    labelled assumption (Assumptions.on_scene_min, in the x0.5 / x2 grid); it also keeps the score finite for a zone
+    right next to a base. Zones with nothing left (remaining <= 0) or unreachable ones (access inf / NaN, e.g. after
+    road closures) get -inf, so they never win."""
+    remaining = np.asarray(remaining, dtype=np.float64)
+    access_min = np.asarray(access_min, dtype=np.float64)
+    score = np.full(remaining.shape, -np.inf)
+    ok = (remaining > 0) & np.isfinite(access_min)
+    score[ok] = remaining[ok] / (access_min[ok] + on_scene_min)
+    return score
 
 
 def visit_counts(expected: np.ndarray) -> np.ndarray:
@@ -72,13 +82,17 @@ def visit_counts(expected: np.ndarray) -> np.ndarray:
     return base
 
 
-def plan_visits(expected: np.ndarray, access_min: np.ndarray, rule: str = "priority", seed: int = 0) -> list[int]:
+def plan_visits(expected: np.ndarray, access_min: np.ndarray, rule: str = "priority", seed: int = 0,
+                on_scene_min: float = 0.0) -> list[int]:
     expected = np.clip(np.asarray(expected, dtype=np.float64), 0, None)
     counts = visit_counts(expected)
     if rule == "priority":
         remaining, order = expected.copy(), []
         for _ in range(int(counts.sum())):
-            z = int(np.argmax(zone_priority(remaining, access_min)))
+            score = zone_priority(remaining, access_min, on_scene_min)
+            z = int(np.argmax(score))
+            if not np.isfinite(score[z]):          # nothing reachable is left to cover
+                break
             order.append(z)
             remaining[z] -= 1.0
         return order
@@ -91,22 +105,29 @@ def plan_visits(expected: np.ndarray, access_min: np.ndarray, rule: str = "prior
 
 
 def execute(order: list[int], patients: np.ndarray, tt: np.ndarray, lay: Layout, beds: np.ndarray,
-            ambulances_per_base: int, on_scene_min: float, handover_min: float) -> dict:
-    """Simulate one plan on one patient draw. Returns treatment times (minutes) and counts."""
+            fleet_size: int, on_scene_min: float, handover_min: float) -> dict:
+    """Simulate one plan on one patient draw. Ambulance i starts at base i mod n_bases (round robin). Returns
+    treatment times (minutes), counts and first-visit times per zone."""
     left = np.asarray(patients, dtype=np.int64).copy()
     beds = np.asarray(beds, dtype=np.int64).copy()
     hospitals = np.array([lay.hospital(k) for k in range(lay.n_hospitals)])
-    fleet = [(0.0, i, lay.base(i // ambulances_per_base)) for i in range(lay.n_bases * ambulances_per_base)]
+    fleet = [(0.0, i, lay.base(i % lay.n_bases)) for i in range(fleet_size)]
     heapq.heapify(fleet)
-    treated, wasted, no_bed = [], 0, 0
+    treated, wasted, no_bed, unreachable = [], 0, 0, 0
+    first_visit = np.full(lay.n_zones, np.inf)            # first ambulance arrival per zone (minutes)
     for z in order:
         t, amb, loc = heapq.heappop(fleet)
+        if not np.isfinite(tt[loc, z]):                   # cut off from this ambulance: skip, ambulance stays free
+            unreachable += 1
+            heapq.heappush(fleet, (t, amb, loc))
+            continue
         t_arr = t + tt[loc, z]
+        first_visit[z] = min(first_visit[z], t_arr)
         if left[z] <= 0:
             wasted += 1
             heapq.heappush(fleet, (t_arr, amb, z))
             continue
-        free = np.flatnonzero(beds > 0)
+        free = np.flatnonzero((beds > 0) & np.isfinite(tt[z, hospitals]))
         if len(free) == 0:
             no_bed += 1
             heapq.heappush(fleet, (t_arr, amb, z))
@@ -118,11 +139,28 @@ def execute(order: list[int], patients: np.ndarray, tt: np.ndarray, lay: Layout,
         treated.append(t_treat)
         heapq.heappush(fleet, (t_treat + handover_min, amb, int(hospitals[h])))
     return {"n_patients": int(np.sum(patients)), "treatment_min": np.sort(np.array(treated)),
-            "wasted_trips": wasted, "no_bed": no_bed}
+            "wasted_trips": wasted, "no_bed": no_bed, "unreachable_visits": unreachable,
+            "first_visit_min": first_visit, "zones_with_demand": np.flatnonzero(np.asarray(patients) > 0)}
+
+
+def equity(run: dict, horizon_h: float | None = None) -> dict:
+    """Over zones with demand in this draw (>= 1 true patient): the longest wait until the first ambulance arrives,
+    over those visited (within the horizon if given), the number never visited, and the share visited at least
+    once. An unvisited zone's wait is unbounded, so it is counted, not folded into the maximum."""
+    fv = run["first_visit_min"][run["zones_with_demand"]]
+    limit = np.inf if horizon_h is None else horizon_h * 60
+    visited = fv[np.isfinite(fv) & (fv <= limit)]
+    n = len(fv)
+    sfx = "" if horizon_h is None else f"_{horizon_h:g}h"
+    return {f"zones_with_demand": int(n),
+            f"max_first_visit_min{sfx}": float(visited.max()) if len(visited) else None,
+            f"demand_zones_unvisited{sfx}": int(n - len(visited)),
+            f"share_demand_zones_visited{sfx}": len(visited) / n if n else None}
 
 
 def outcomes(run: dict, horizons_h=(24, 72)) -> dict:
-    """Untreated patients at each horizon, and mean / 90th-percentile time-to-treatment of those treated in it."""
+    """Untreated patients at each horizon, mean / 90th-percentile time-to-treatment of those treated in it, and the
+    equity measures (whole plan and per horizon)."""
     t = run["treatment_min"]
     out = {}
     for h in horizons_h:
@@ -130,4 +168,6 @@ def outcomes(run: dict, horizons_h=(24, 72)) -> dict:
         out[f"untreated_{h}h"] = int(run["n_patients"] - len(within))
         out[f"mean_ttt_{h}h_min"] = float(within.mean()) if len(within) else None
         out[f"p90_ttt_{h}h_min"] = float(np.percentile(within, 90)) if len(within) else None
+        out.update(equity(run, h))
+    out.update(equity(run))
     return out
