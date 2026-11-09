@@ -1,6 +1,6 @@
 # Silo 3 v2: planner feasibility and plan (roadmap phase B)
 
-Status, 2026-11-08: **plan only, no planner code.** The desk research below was done with web access on 2026-11-08,
+Status, 2026-11-09: **planner code approved**, on branch `phaseB/planner`. Status, 2026-11-08: plan only. The desk research below was done with web access on 2026-11-08,
 and every source item is marked by how sure we are of it.
 
 All counts, coverage figures and alignment checks come from a committed feasibility script
@@ -17,8 +17,26 @@ Showcase events (decision of 2026-11-08):
 
 - **palu-tsunami** (Sulawesi, 2018-09-28; earthquake + tsunami). **It has no text layer:** no HumAID tweets exist for
   this event, and this is stated wherever Palu results appear.
-- **The hurricane: harvey, florence or michael**, chosen by the evidence comparison in section 7. hurricane-michael
-  stays the working choice until the user confirms a switch.
+- **hurricane-harvey** (Texas, 2017; rain flooding), confirmed by the user on 2026-11-09. It wins on the rule stated
+  before the numbers (section 7).
+
+Decisions of 2026-11-09 (user):
+
+1. **Harvey hazard (phase 1 prior).** A flood source replaces the retired STN Services API, tried in this order:
+   - a manual export from the USGS STN web app (exact browser steps given to the user if needed);
+   - another public high-water-mark or inundation layer;
+   - if neither exists, Harvey rainfall totals as a **labelled proxy** for flood hazard.
+2. **Harvey capacity.** Available beds = f × HIFLD `BEDS`, where f is a labelled assumption. f is one of the parameters
+   in the ×0.5 / ×2 sensitivity check, and a planner conclusion is reported only if it holds across that range.
+3. **Michael** becomes an optional planner-only stress test (wind hazard, 6 hospitals). It runs only after Harvey and
+   Palu are done, and has no text layer.
+4. **Palu.**
+   - The hazard-only plan uses the 172 NCEI runups inside the footprint.
+   - The ShakeMap does not separate damage classes at its 1.8 km resolution; this is recorded wherever Palu's hazard
+     prior is described.
+   - Minor-damage metrics on Palu are reported as **undefined** (1 minor building).
+   - Response bases are a labelled assumption, since OSM has no fire or ambulance stations within 25 km.
+5. **Planner code** starts on its own branch (`phaseB/planner`), while the Silo 1 reruns have priority for compute.
 
 External files are recorded in `docs/EXTERNAL_DATA.md` and `docs/external_data_manifest.json` (SHA-256, URL, access
 date, licence), and stored under `C:\data\external\`.
@@ -202,7 +220,7 @@ switch away from michael happens until the user confirms.
 | USGS STN high-water marks | **unavailable**: the STN Services API now redirects to the STN web app (HTML); the documentation page returns 403 | unavailable (same) | unavailable (same) |
 | Hazard type that caused the xBD damage | flooding (rain), far from the track | flooding (rain / surge) | wind + surge, at landfall |
 
-### Recommendation: hurricane-harvey (for your confirmation; michael stays until then)
+### Recommendation: hurricane-harvey (confirmed by the user on 2026-11-09)
 
 Applying the rule stated beforehand, in order:
 
