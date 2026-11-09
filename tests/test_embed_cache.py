@@ -48,7 +48,7 @@ def test_only_the_canonical_cache_loads_and_runs_record_it(cache, monkeypatch):
     env = E.silo1_environment("cpu")
     assert env["embedding_cache"]["sha256"] == E.CANONICAL_EMB_SHA256
     assert env["embedding_cache"]["encode_device"] == "cuda" and env["torch"] == torch.__version__
-    assert env["device"] == "cpu"
+    assert env["device"] == "cpu" and env["torch_threads"] == torch.get_num_threads()
     assert E.require_single_cache({"new": {"config": {"environment": env}}}, "t") == E.CANONICAL_EMB_SHA256
 
     np.save(cache, np.zeros((3, 2), dtype=np.float32))                     # swapped for another encoding

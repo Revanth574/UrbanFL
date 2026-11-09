@@ -74,9 +74,10 @@ def load_embeddings(tweet_ids: list[str]) -> np.ndarray:
 
 def silo1_environment(device) -> dict:
     """What every Silo 1 run config records: the embedding cache this process loaded (None if it loaded none),
-    torch version and the training device."""
+    torch version, the training device and the torch CPU thread count (CPU float reductions, and so the last bits of
+    every result, depend on it: the 92f80ae SGD runs reproduce bit for bit only at 2 threads)."""
     return {"embedding_cache": dict(_LOADED) if _LOADED else None, "torch": torch.__version__,
-            "torch_cuda": torch.version.cuda, "device": str(device)}
+            "torch_cuda": torch.version.cuda, "device": str(device), "torch_threads": torch.get_num_threads()}
 
 
 def cache_sha_of(run: dict) -> str | None:
