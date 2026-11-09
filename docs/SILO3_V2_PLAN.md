@@ -269,6 +269,47 @@ Trade-offs to weigh before confirming:
   - OSM lists 15 hospitals within 25 km (none with a `beds` tag) and **no fire or ambulance stations**. Response bases
     will be a labelled assumption.
 
+### Harvey flood layer: measured (2026-11-09)
+
+Source: USGS data release doi:10.5066/F7VH5N3N, inundation layers for the Brazos, San Bernard and San Jacinto basins.
+It was downloaded by hand, since ScienceBase blocks automated access, and every file is in the manifest. The STN
+portals (Flood Event Viewer, STN Data Portal) now require a USGS sign-in.
+
+Measured by `experiments/silo3_harvey_flood.py` (results/silo3_feasibility/harvey_flood, commit b2d5a99):
+
+- **Only 2,274 of 23,014 xBD Harvey buildings (9.9%) lie inside a mapped boundary.** The flood status of the other
+  90.1% is **unknown**: they are not mapped, which does not mean dry. Only two reaches overlap the buildings, the upper
+  Brazos (1,295 buildings) and San Jacinto (979); the San Bernard reaches and the lower Brazos overlap none.
+- **Inside the mapped area, inundation tracks damage.** Share inundated: no-damage 56.6%, minor 71.9%, major 93.3%,
+  destroyed 72.9% (59 destroyed buildings mapped).
+- **High-water marks:** 5 of the release's HWM points lie inside the xBD footprint.
+- **Depth at buildings: missing.** Reading the depth rasters needs a raster library that is not installed. The two
+  Brazos depth folders both hold a file named `brazos_lower_depth.tif`, but the files differ (different SHA-256).
+
+Consequence for the hazard-only prior: on its own, this layer covers only about a tenth of the showcase buildings.
+Options (user decision):
+- the layer where mapped, plus the rainfall proxy elsewhere, labelled per building;
+- the rainfall proxy everywhere, with the layer used only as a cross-check on the mapped tenth.
+
+### Planner defaults: sources (2026-11-09)
+
+Every default is in the ×0.5 / ×2 grid. The status column follows `src/planner/assumptions.py`.
+
+| Parameter | Default | Status | Source |
+|---|---|---|---|
+| on-scene time | 15.5 min | sourced | Medrano et al., Prehosp Emerg Care 2023;27(1):46–53 (NEMSIS 2016–2019): urban ground on-scene interval, mean 15.50 ± 10.46 min (severe trauma) |
+| hospital handover (offload) | 28.9 min | sourced | Feldmeier et al., JAMA Netw Open 2024;7(12):e2451022: median monthly hospital-level APOT 28.9 min (IQR 14.9–46.3), California 2021–2023 |
+| ambulances per station | 1.03 | sourced | Houston Fire Department station list (accessed 2026-11-09): 92 full-time Ambulance + Medic units over 89 active stations; a 2026 snapshot used for 2017 |
+| road speeds | OSM, ×1.0 | data + assumption | OSM `maxspeed` tags, with missing values imputed per highway type (osmnx); the ×1.0 factor is an assumption |
+| occupants per building | 2.73 | reported | Census QuickFacts, Harris County, persons per household 2019–2023. Seen in a search result; census.gov refused automated access, so it needs re-checking. Fort Bend not checked. Every building is treated as one household (assumption) |
+| P(assist \| damage state) | 0 / 0.02 / 0.2 / 0.6 | assumption | none found |
+| bed fraction of HIFLD BEDS | 0.1 | assumption | candidate: national hospital occupancy (NCHS, Health, United States); not used until verified |
+| default beds (no BEDS field) | 50 | assumption | Palu only |
+| road impairment factor | 3.0 | assumption | to be replaced by the flood layer where it exists |
+
+Palu uses the same EMS figures as transferred values (no Indonesian source found yet), and its response bases are an
+assumption.
+
 Recommendation rule (stated before the numbers):
 - prefer the event with a text layer (HumAID tweets);
 - adequate xBD test size, with all 4 damage classes present;

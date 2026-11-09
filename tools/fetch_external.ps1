@@ -21,7 +21,9 @@ $items = @(
   @{ source = "cira_ebtrk"; file = "EBTRK_AL_final_1851-2021_new_format_02-Sep-2022-1.txt"; url = "https://rammb2.cira.colostate.edu/wp-content/uploads/2020/11/EBTRK_AL_final_1851-2021_new_format_02-Sep-2022-1.txt"; licence = "CIRA/RAMMB Extended Best Track (Colorado State University with NOAA); terms per README" },
   @{ source = "cira_ebtrk"; file = "EBTRK_README_v3.0.2_16-Oct-2022.txt"; url = "https://rammb2.cira.colostate.edu/wp-content/uploads/2020/11/EBTRK_README_v3.0.2_16-Oct-2022.txt"; licence = "CIRA/RAMMB" },
   @{ source = "crisisnlp"; file = "MANUAL"; url = "https://crisisnlp.qcri.org (CrisisNLP CrowdFlower v2; Imran, Mitra, Castillo, LREC 2016)"; licence = "QCRI CrisisNLP terms of use (Terms of use.txt in the dataset): research on humanitarian computing only; 'You will keep the contents of these dataset(s) confidential (you can always share the tweet-ids)'; delete on request or at the end of the research; cite the paper. Tracked in the repo until 2026-11-08, then moved here byte-identical (verified against the committed git blobs); the repo keeps tweet IDs and labels only (data/crisisnlp_ids/)."; manual = $true },
-  @{ source = "hifld"; file = "MANUAL"; url = "https://doi.org/10.3886/E239108V1"; licence = "HIFLD Open Hospitals (ORNL / DHS), snapshot 2024-06-30, archived on DataLumos/ICPSR 2025-10-22 (HIFLD Open deactivated 2025-08-26); U.S. Government data. Download needs an ICPSR sign-in: manual download, then re-run this script"; manual = $true }
+  @{ source = "hifld"; file = "MANUAL"; url = "https://doi.org/10.3886/E239108V1"; licence = "HIFLD Open Hospitals (ORNL / DHS), snapshot 2024-06-30, archived on DataLumos/ICPSR 2025-10-22 (HIFLD Open deactivated 2025-08-26); U.S. Government data. Download needs an ICPSR sign-in: manual download, then re-run this script"; manual = $true },
+  @{ source = "usgs_harvey_inundation"; file = "MANUAL"; accessed = "2026-11-09"; url = "https://doi.org/10.5066/F7VH5N3N (ScienceBase items Brazos 5aa02374e4b0b1c392e68400, San Bernard 5aa023c4e4b0b1c392e68705, San Jacinto 5aa023ebe4b0b1c392e6881b)"; licence = "$PD; USGS data release 'Data Used to Characterize Peak Streamflows and Flood Inundation Resulting from Hurricane Harvey ... August-September 2017' (2018). Downloaded by hand: sciencebase.gov blocks automated access (Cloudflare check). Zips extracted by the user; the zip archives themselves were not kept"; manual = $true },
+  @{ source = "planner_sources"; file = "MANUAL"; accessed = "2026-11-09"; url = "https://houstontx.gov/fire/about/firestations.html"; licence = "City of Houston web page, snapshot kept only to make the ambulance-per-station count reproducible (src/planner/assumptions.py); not redistributed"; manual = $true }
 )
 # HumAID, QCRI's own per-event Hugging Face copy, pinned to one commit (public, not gated). Card licence: header
 # 'cc-by-nc-sa-4.0', text 'cc-by-nc-4.0' (inconsistent; the stricter CC BY-NC-SA 4.0 is applied: non-commercial, share-alike).
@@ -50,7 +52,8 @@ foreach ($it in $items) {
             $rel = $f.FullName.Substring($dir.Length + 1).Replace('\', '/')
             $st = if ($it.source -eq "crisisnlp") { "moved out of the repo (byte-identical to the tracked blob)" } else { "manual download" }
             $entries.Add([ordered]@{ source = $it.source; file = $rel; url = $it.url; licence = $it.licence; status = $st; bytes = $f.Length;
-                                     sha256 = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower(); accessed = $f.LastWriteTime.ToString("yyyy-MM-dd") })
+                                     sha256 = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower();
+                                     accessed = $(if ($it.accessed) { $it.accessed } else { $f.LastWriteTime.ToString("yyyy-MM-dd") }) })
         }
         continue
     }
