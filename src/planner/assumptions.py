@@ -8,8 +8,8 @@ Status of a default:
   - "sourced":    a published or government figure, checked on the source (or its index record) on the access date;
   - "reported":   a published figure seen only in a search result (the page refused automated access); to re-check;
   - "assumption": no source found; labelled as an assumption.
-A sourced figure is still transferred from its setting (e.g. routine US EMS, a 2026 station list) to the disaster,
-so it is in the sensitivity grid like the rest. Real event data (HIFLD BEDS, OSM roads and speeds, xBD labels) never
+All sourced defaults are normal-operations figures (routine EMS, a peacetime fleet, census households); disaster-day
+realism comes from the x0.5 / x2 range, so every one is in the sensitivity grid like the rest. Real event data (HIFLD BEDS, OSM roads and speeds, xBD labels) never
 passes through this module.
 """
 
@@ -39,9 +39,10 @@ SOURCES = {
         "status": "reported",
         "source": "US Census Bureau QuickFacts, Harris County, Texas: persons per household, 2019-2023 (ACS 5-year) "
                   "= 2.73. https://www.census.gov/quickfacts/harriscountytexas",
-        "note": "Seen in a search result; census.gov refused automated access on the access date (re-check in a "
-                "browser). Part of the Harvey footprint is in Fort Bend County (not yet checked). xBD has no building "
-                "use, so every building is treated as one household: an assumption. Palu: no figure yet."},
+        "note": "Persons per household (Census), used as an approximation of occupants per building; underestimates "
+                "multi-unit buildings. Seen in a search result; census.gov refused automated access on the access "
+                "date (re-check in a browser). Part of the Harvey footprint is in Fort Bend County (not yet "
+                "checked). Palu: no figure yet."},
     "p_assist": {
         "status": "assumption",
         "source": None,

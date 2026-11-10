@@ -283,17 +283,25 @@ Measured by `experiments/silo3_harvey_flood.py` (results/silo3_feasibility/harve
 - **Inside the mapped area, inundation tracks damage.** Share inundated: no-damage 56.6%, minor 71.9%, major 93.3%,
   destroyed 72.9% (59 destroyed buildings mapped).
 - **High-water marks:** 5 of the release's HWM points lie inside the xBD footprint.
-- **Depth at buildings: missing.** Reading the depth rasters needs a raster library that is not installed. The two
+- **Depth at buildings:** to be read with the pinned raster library (`rasterio==1.4.3`, added 2026-11-10). The two
   Brazos depth folders both hold a file named `brazos_lower_depth.tif`, but the files differ (different SHA-256).
 
-Consequence for the hazard-only prior: on its own, this layer covers only about a tenth of the showcase buildings.
-Options (user decision):
-- the layer where mapped, plus the rainfall proxy elsewhere, labelled per building;
-- the rainfall proxy everywhere, with the layer used only as a cross-check on the mapped tenth.
+**Decision (user, 2026-11-10): option 2.**
+- **Hazard-only prior for Harvey = a rainfall proxy everywhere**, labelled as a proxy: storm-total rainfall
+  (2017-08-25 to 09-01) at each building, from the NOAA/NWS Stage IV daily precipitation analysis (download pending
+  approval).
+- **The USGS layer is only a cross-check.** On the 2,274 mapped buildings, report how well the rainfall proxy agrees
+  with mapped inundation (inundated vs not) and with mapped flood depth.
+- **Rule, stated before the numbers:** if that agreement is weak, Harvey's hazard-only plan is reported as weak, and
+  Palu carries the two-phase (hazard-only → imagery) result.
 
 ### Planner defaults: sources (2026-11-09)
 
 Every default is in the ×0.5 / ×2 grid. The status column follows `src/planner/assumptions.py`.
+
+**All sourced defaults are normal-operations figures** (routine EMS calls, normal offload times, a peacetime fleet,
+census households). None describes a disaster day. Disaster-day realism comes from the sensitivity range, not from
+the defaults: a conclusion is reported only if it holds from ×0.5 to ×2 of every parameter.
 
 | Parameter | Default | Status | Source |
 |---|---|---|---|
@@ -301,7 +309,7 @@ Every default is in the ×0.5 / ×2 grid. The status column follows `src/planner
 | hospital handover (offload) | 28.9 min | sourced | Feldmeier et al., JAMA Netw Open 2024;7(12):e2451022: median monthly hospital-level APOT 28.9 min (IQR 14.9–46.3), California 2021–2023 |
 | ambulances per station | 1.03 | sourced | Houston Fire Department station list (accessed 2026-11-09): 92 full-time Ambulance + Medic units over 89 active stations; a 2026 snapshot used for 2017 |
 | road speeds | OSM, ×1.0 | data + assumption | OSM `maxspeed` tags, with missing values imputed per highway type (osmnx); the ×1.0 factor is an assumption |
-| occupants per building | 2.73 | reported | Census QuickFacts, Harris County, persons per household 2019–2023. Seen in a search result; census.gov refused automated access, so it needs re-checking. Fort Bend not checked. Every building is treated as one household (assumption) |
+| occupants per building | 2.73 | reported | Persons per household (Census QuickFacts, Harris County, 2019–2023), used as an approximation of occupants per building; it underestimates multi-unit buildings. Seen in a search result (census.gov refused automated access), so the value needs re-checking; Fort Bend not checked |
 | P(assist \| damage state) | 0 / 0.02 / 0.2 / 0.6 | assumption | none found |
 | bed fraction of HIFLD BEDS | 0.1 | assumption | candidate: national hospital occupancy (NCHS, Health, United States); not used until verified |
 | default beds (no BEDS field) | 50 | assumption | Palu only |
