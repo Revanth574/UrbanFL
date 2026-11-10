@@ -54,6 +54,36 @@ def test_only_the_two_listed_provenance_fields_are_ignored(tmp_path):
     assert by["results/g/c_seed0"]["status"] == "mismatch"
 
 
+def test_added_fields_only_from_the_explicit_allowlist(tmp_path):
+    from tools.compare_reruns import ADDED_FIELDS, added_field_commit
+    assert [(p, c) for p, c, _ in ADDED_FIELDS] == [(r"^/history\[\d+\]/dp/client_delta_norms$", "570941f")]
+    assert added_field_commit("/history[3]/dp/client_delta_norms") == "570941f"
+    assert added_field_commit("/dp/client_delta_norms") is None
+    ref, new = tmp_path / "ref", tmp_path / "new"
+    old = {"f1": 0.5, "history": [{"dp": {"mean_delta_norm": 0.2}}, {"dp": {"mean_delta_norm": 0.3}}]}
+    plus = {"f1": 0.5, "history": [{"dp": {"mean_delta_norm": 0.2, "client_delta_norms": [0.1, 0.3]}},
+                                   {"dp": {"mean_delta_norm": 0.3, "client_delta_norms": [0.2, 0.4]}}]}
+    _run(ref, "g/ok_seed0", [0, 1, 2, 3], old)
+    _run(new, "g/ok_seed0", [0, 1, 2, 3], plus)
+    _run(ref, "g/extra_seed0", [0, 1, 2, 3], old)
+    _run(new, "g/extra_seed0", [0, 1, 2, 3], {**plus, "new_metric": 1.0})                 # unlisted extra field
+    _run(ref, "g/missing_seed0", [0, 1, 2, 3], {**old, "gone": 1.0})
+    _run(new, "g/missing_seed0", [0, 1, 2, 3], plus)                                     # original field missing
+    _run(ref, "g/wrongplace_seed0", [0, 1, 2, 3], old)
+    _run(new, "g/wrongplace_seed0", [0, 1, 2, 3], {**plus, "dp": {"client_delta_norms": [1.0]}})
+    _run(ref, "g/changed_seed0", [0, 1, 2, 3], old)
+    _run(new, "g/changed_seed0", [0, 1, 2, 3], {**plus, "f1": 0.6})
+    _run(ref, "g/nullkept_seed0", [0, 1, 2, 3], {**old, "x": None})
+    _run(new, "g/nullkept_seed0", [0, 1, 2, 3], plus)                                    # stored null != absent
+    by = {r["run"].split("/")[-1]: r for r in compare_group("g", _ref_reader(None, ref), results=new / "results")["runs"]}
+    assert by["ok_seed0"]["status"] == "exact"
+    assert by["ok_seed0"]["allowed_added_fields"] == [{"path": f"/history[{i}]/dp/client_delta_norms",
+                                                      "added_in": "570941f"} for i in (0, 1)]
+    for name in ("extra_seed0", "missing_seed0", "wrongplace_seed0", "changed_seed0", "nullkept_seed0"):
+        assert by[name]["status"] == "mismatch", name
+    assert by["missing_seed0"]["metric_diffs"] == [{"path": "/gone", "old": 1.0, "new": "<absent>"}]
+
+
 def test_runs_filter_and_family(tmp_path):
     ref, new = tmp_path / "ref", tmp_path / "new"
     for rel in ("g/per_fold_lr/x_seed0", "g/other_seed0"):

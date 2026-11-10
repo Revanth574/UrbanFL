@@ -29,6 +29,32 @@ REPO = Path(__file__).resolve().parents[1]
 # Differences in them are still listed in the report (ignored_provenance_diffs); every other field must be equal.
 IGNORED_PATHS = ("/training_git/commit", "/probabilities_file")
 
+# Fields that may exist ONLY in the rerun (absent from the original because a later commit added them), each with the
+# commit that added it (user decision 2026-11-10). They are reported (allowed_added_fields), never compared. Every
+# field of the original must still exist in the rerun and match exactly; any other extra or missing field fails.
+ADDED_FIELDS = (
+    (r"^/history\[\d+\]/dp/client_delta_norms$", "570941f",
+     "per-round per-client update norms, added with the DP clip calibration"),
+)
+
+
+class _Absent:
+    """Marks a key that does not exist (distinct from a stored null)."""
+    def __repr__(self):
+        return "<absent>"
+
+
+ABSENT = _Absent()
+
+
+def added_field_commit(path: str) -> str | None:
+    """The commit that added this field, if it is on the allowlist."""
+    return next((c for pat, c, _ in ADDED_FIELDS if re.match(pat, path)), None)
+
+
+def _show(v):
+    return "<absent>" if v is ABSENT else v
+
 
 def _ref_reader(ref: str | None, ref_dir: Path | None):
     """bytes-or-None reader for a repo-relative posix path in the reference."""
@@ -57,11 +83,11 @@ def _preds(obj, path=""):
 
 
 def _numeric_diffs(old, new, path=""):
-    """[(path, old, new)] for leaves that differ (numbers, strings, structure)."""
+    """[(path, old, new)] for leaves that differ (numbers, strings, structure); a missing key is ABSENT."""
     if isinstance(old, dict) and isinstance(new, dict):
         out = []
         for k in sorted(set(old) | set(new), key=str):
-            out += _numeric_diffs(old.get(k), new.get(k), f"{path}/{k}")
+            out += _numeric_diffs(old.get(k, ABSENT), new.get(k, ABSENT), f"{path}/{k}")
         return out
     if isinstance(old, list) and isinstance(new, list) and len(old) == len(new):
         out = []
@@ -109,10 +135,14 @@ def compare_run(run_dir: Path, rel: str, read_ref) -> dict:
         else:
             files[p.name] = {"status": "differs", **agreement(old, new)}
     all_diffs = _numeric_diffs(ref_m.get("metrics"), new_m.get("metrics"))
-    diffs = [d for d in all_diffs if d[0] not in IGNORED_PATHS]
-    rec["ignored_provenance_diffs"] = [{"path": p, "old": a, "new": b} for p, a, b in all_diffs if p in IGNORED_PATHS]
+    added = [(p, b) for p, a, b in all_diffs if p not in IGNORED_PATHS and a is ABSENT and added_field_commit(p)]
+    added_paths = {p for p, _ in added}
+    diffs = [d for d in all_diffs if d[0] not in IGNORED_PATHS and d[0] not in added_paths]
+    rec["ignored_provenance_diffs"] = [{"path": p, "old": _show(a), "new": _show(b)} for p, a, b in all_diffs
+                                       if p in IGNORED_PATHS]
+    rec["allowed_added_fields"] = [{"path": p, "added_in": added_field_commit(p)} for p, _ in added]
     rec["prediction_files"] = files
-    rec["metric_diffs"] = [{"path": p, "old": a, "new": b,
+    rec["metric_diffs"] = [{"path": p, "old": _show(a), "new": _show(b),
                             **({"delta": b - a} if isinstance(a, (int, float)) and isinstance(b, (int, float))
                                and not isinstance(a, bool) else {})} for p, a, b in diffs]
     exact = not diffs and all(f["status"] == "identical" for f in files.values())
