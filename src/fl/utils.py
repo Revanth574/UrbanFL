@@ -202,10 +202,12 @@ def _jsonable(obj: Any) -> Any:
 
 
 def write_metrics(path: Path | str, metrics: dict, *, seed: int, config: dict,
-                  split_sizes: dict, runtime_s: float) -> Path:
+                  split_sizes: dict, runtime_s: float, timing: dict | None = None) -> Path:
     """
     Write `metrics` plus the provenance CLAUDE.md rule 4 requires (git commit + dirty flag, seed, full config,
     split sizes, wall-clock runtime) to `path` (a metrics.json inside results/<experiment>/<run_id>/).
+    `timing` (optional): further wall-clock measurements (e.g. per-round seconds). They differ on every run, so they
+    go in a top-level "timing" block next to runtime_s, never inside `metrics` (the results).
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -215,6 +217,7 @@ def write_metrics(path: Path | str, metrics: dict, *, seed: int, config: dict,
         "config": config,
         "split_sizes": split_sizes,
         "runtime_s": round(runtime_s, 3),
+        **({"timing": timing} if timing is not None else {}),
         "git": git_info(),
         "written_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "python": platform.python_version(),
