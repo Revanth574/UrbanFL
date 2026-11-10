@@ -24,6 +24,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 
+# The ONLY metrics.json["metrics"] fields allowed to differ in an exact match (user decision 2026-11-10): the commit
+# the rerun was made at, and the pointer to the probabilities file that runs since the phase-A change also save.
+# Differences in them are still listed in the report (ignored_provenance_diffs); every other field must be equal.
+IGNORED_PATHS = ("/training_git/commit", "/probabilities_file")
+
 
 def _ref_reader(ref: str | None, ref_dir: Path | None):
     """bytes-or-None reader for a repo-relative posix path in the reference."""
@@ -103,7 +108,9 @@ def compare_run(run_dir: Path, rel: str, read_ref) -> dict:
             files[p.name] = {"status": "identical"}
         else:
             files[p.name] = {"status": "differs", **agreement(old, new)}
-    diffs = _numeric_diffs(ref_m.get("metrics"), new_m.get("metrics"))
+    all_diffs = _numeric_diffs(ref_m.get("metrics"), new_m.get("metrics"))
+    diffs = [d for d in all_diffs if d[0] not in IGNORED_PATHS]
+    rec["ignored_provenance_diffs"] = [{"path": p, "old": a, "new": b} for p, a, b in all_diffs if p in IGNORED_PATHS]
     rec["prediction_files"] = files
     rec["metric_diffs"] = [{"path": p, "old": a, "new": b,
                             **({"delta": b - a} if isinstance(a, (int, float)) and isinstance(b, (int, float))

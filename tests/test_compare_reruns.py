@@ -35,6 +35,25 @@ def test_statuses_agreement_and_deltas(tmp_path):
     assert rep["totals"] == {"exact": 1, "mismatch": 1, "not_rerun": 1, "new": 1}
 
 
+def test_only_the_two_listed_provenance_fields_are_ignored(tmp_path):
+    from tools.compare_reruns import IGNORED_PATHS
+    assert IGNORED_PATHS == ("/training_git/commit", "/probabilities_file")
+    ref, new = tmp_path / "ref", tmp_path / "new"
+    base = {"f1": 0.5, "training_git": {"commit": "a" * 40, "dirty": False}}
+    _run(ref, "g/a_seed0", [0, 1, 2, 3], base)
+    _run(new, "g/a_seed0", [0, 1, 2, 3], {**base, "training_git": {"commit": "b" * 40, "dirty": False},
+                                          "probabilities_file": "probabilities.npz"})
+    _run(ref, "g/b_seed0", [0, 1, 2, 3], base)
+    _run(new, "g/b_seed0", [0, 1, 2, 3], {**base, "training_git": {"commit": "a" * 40, "dirty": True}})
+    _run(ref, "g/c_seed0", [0, 1, 2, 3], base)
+    _run(new, "g/c_seed0", [0, 1, 2, 3], {**base, "probabilities": "x"})          # a similar but unlisted name
+    by = {r["run"]: r for r in compare_group("g", _ref_reader(None, ref), results=new / "results")["runs"]}
+    a = by["results/g/a_seed0"]
+    assert a["status"] == "exact" and {d["path"] for d in a["ignored_provenance_diffs"]} == set(IGNORED_PATHS)
+    assert by["results/g/b_seed0"]["status"] == "mismatch"                        # dirty flag is not ignored
+    assert by["results/g/c_seed0"]["status"] == "mismatch"
+
+
 def test_runs_filter_and_family(tmp_path):
     ref, new = tmp_path / "ref", tmp_path / "new"
     for rel in ("g/per_fold_lr/x_seed0", "g/other_seed0"):
