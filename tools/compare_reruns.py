@@ -38,6 +38,17 @@ ADDED_FIELDS = (
 )
 
 
+# Timing fields: wall-clock measurements stored INSIDE the results by older writers (user decision 2026-11-10: exactly
+# one). A difference, or its absence from a rerun (new writers keep timings in a separate top-level `timing` block),
+# is listed in the report (timing_diffs) and never fails the match. Any other field, "time" in its name or not, must
+# match exactly.
+TIMING_PATHS = (r"^/history\[\d+\]/round_time_s$",)
+
+
+def is_timing(path: str) -> bool:
+    return any(re.match(p, path) for p in TIMING_PATHS)
+
+
 class _Absent:
     """Marks a key that does not exist (distinct from a stored null)."""
     def __repr__(self):
@@ -137,9 +148,10 @@ def compare_run(run_dir: Path, rel: str, read_ref) -> dict:
     all_diffs = _numeric_diffs(ref_m.get("metrics"), new_m.get("metrics"))
     added = [(p, b) for p, a, b in all_diffs if p not in IGNORED_PATHS and a is ABSENT and added_field_commit(p)]
     added_paths = {p for p, _ in added}
-    diffs = [d for d in all_diffs if d[0] not in IGNORED_PATHS and d[0] not in added_paths]
+    diffs = [d for d in all_diffs if d[0] not in IGNORED_PATHS and d[0] not in added_paths and not is_timing(d[0])]
     rec["ignored_provenance_diffs"] = [{"path": p, "old": _show(a), "new": _show(b)} for p, a, b in all_diffs
                                        if p in IGNORED_PATHS]
+    rec["timing_diffs"] = [{"path": p, "old": _show(a), "new": _show(b)} for p, a, b in all_diffs if is_timing(p)]
     rec["allowed_added_fields"] = [{"path": p, "added_in": added_field_commit(p)} for p, _ in added]
     rec["prediction_files"] = files
     rec["metric_diffs"] = [{"path": p, "old": _show(a), "new": _show(b),

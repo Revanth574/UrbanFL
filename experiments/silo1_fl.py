@@ -110,7 +110,7 @@ def run_one(run_dir: Path, part, cfg: dict, lr: float, seed: int, device: str, t
     write_metrics(run_dir / "metrics.json", metrics, seed=seed,
                   config={**COMMON, **cfg, "lr": lr, "device": device, "labels": list(LABELS),
                           "split_file": f"data/splits/silo1_seed{seed}.json", "environment": silo1_environment(device)},
-                  split_sizes=part.split_sizes(), runtime_s=runtime)
+                  split_sizes=part.split_sizes(), runtime_s=runtime, timing={"round_s": res["round_times_s"]})
     return metrics
 
 

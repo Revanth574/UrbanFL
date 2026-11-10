@@ -131,7 +131,7 @@ def run_one(run_dir: Path, part, cfg: dict, lr: float, seed: int, device: str, g
                           "aggregation": "unweighted mean of clipped deltas, fixed denominator q*K, Gaussian noise",
                           "client_sampling": "Poisson, rate q", "device": device, "labels": list(LABELS),
                           "split_file": f"data/splits/silo1_seed{seed}.json", "environment": silo1_environment(device)},
-                  split_sizes=part.split_sizes(), runtime_s=runtime)
+                  split_sizes=part.split_sizes(), runtime_s=runtime, timing={"round_s": res["round_times_s"]})
     return metrics
 
 
@@ -167,7 +167,7 @@ def calibrate_clip(device: str, git: dict) -> dict:
                           "head": FL_COMMON["head"], "class_weights": "client-local", "device": device,
                           "split_file": f"data/splits/silo1_seed{CALIBRATION_SEED}.json",
                           "environment": silo1_environment(device)},
-                  split_sizes=part.split_sizes(), runtime_s=runtime)
+                  split_sizes=part.split_sizes(), runtime_s=runtime, timing={"round_s": res["round_times_s"]})
     print(f"clip calibration: median pre-clip norm {median:.4f} over {norms.size} updates "
           f"(p25 {metrics['percentiles']['p25']:.3f}, p75 {metrics['percentiles']['p75']:.3f}) -> C_cal = "
           f"{metrics['chosen_clip']:g}", flush=True)

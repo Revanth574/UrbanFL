@@ -121,7 +121,10 @@ def run_fl(algorithm: str, clients: list[ClientData], rounds: int, local_epochs:
             entry["val_client_mean_macro_f1"] = None
         return entry
 
-    history = [{**eval_round(0), "train_ce": None, "prox": None, "sampled": [], "bytes": 0, "round_time_s": 0.0}]
+    # Wall-clock time is not a result (it differs on every run): kept out of `history`, returned as round_times_s
+    # (one per round 1..R, local training + aggregation + evaluation) for the writers' separate `timing` block.
+    history = [{**eval_round(0), "train_ce": None, "prox": None, "sampled": [], "bytes": 0}]
+    round_times: list[float] = []
     best = {"round": None, "loss": float("inf"), "state": None}
 
     for t in range(1, rounds + 1):
@@ -162,9 +165,9 @@ def run_fl(algorithm: str, clients: list[ClientData], rounds: int, local_epochs:
             "prox": float(sum(wi * s["prox"] for wi, s in zip(w, stats))) if stats else None,
             "sampled": [clients[i].name for i in sampled],
             "bytes": n_params * BYTES_PER_PARAM * len(sampled) * 2,   # down + up for the clients actually sampled
-            "round_time_s": time.perf_counter() - t0,
             **({"dp": dp_stats} if dp is not None else {}),
         })
+        round_times.append(time.perf_counter() - t0)
         history.append(entry)
 
         if entry["fed_val_loss"] < best["loss"]:
@@ -191,4 +194,5 @@ def run_fl(algorithm: str, clients: list[ClientData], rounds: int, local_epochs:
             "final_test_probabilities": final_test_probabilities,
             "n_params": n_params, "clients_per_round": m, "bytes_per_round": bytes_per_round,
             "total_bytes": sum(h["bytes"] for h in history),
-            "epsilon_final": accountant.epsilon() if accountant is not None else None}
+            "epsilon_final": accountant.epsilon() if accountant is not None else None,
+            "round_times_s": round_times}
