@@ -38,6 +38,13 @@ $items += @{ source = "humaid"; file = "hf_QCRI_HumAID-events/README.md"; url = 
 foreach ($ev in $HumaidEvents) { foreach ($sp in "train", "dev", "test") {
     $items += @{ source = "humaid"; file = "hf_QCRI_HumAID-events/$ev/$sp.json"; url = "https://huggingface.co/datasets/QCRI/HumAID-events/resolve/$HfSha/$ev/$sp.json"; licence = $HfLic }
 } }
+# NOAA/NWS Stage IV daily precipitation analysis (12Z-12Z, CONUS GeoTIFF), Harvey 2017-08-25 .. 2017-09-01: the
+# hazard-only rainfall proxy for Harvey (docs/SILO3_V2_PLAN.md, user decision 2026-11-10; download approved).
+foreach ($day in 25..31 + 1) {
+    $ymd = if ($day -ge 25) { "201708$day" } else { "2017090$day" }
+    $ym = $ymd.Substring(0, 4) + "/" + $ymd.Substring(4, 2) + "/" + $ymd.Substring(6, 2)
+    $items += @{ source = "noaa_stageiv"; file = "nws_precip_1day_$($ymd)_conus.tif"; url = "https://water.noaa.gov/resources/downloads/precip/stageIV/$ym/nws_precip_1day_$($ymd)_conus.tif"; licence = "NOAA/NWS ($PD); Stage IV daily (12Z-12Z) precipitation analysis, CONUS" }
+}
 $manifestPath = Join-Path $Repo "docs\external_data_manifest.json"
 $old = @{}
 if (Test-Path $manifestPath) { (Get-Content $manifestPath -Raw | ConvertFrom-Json).entries | ForEach-Object { $old["$($_.source)/$($_.file)"] = $_ } }
