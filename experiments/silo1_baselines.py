@@ -281,6 +281,8 @@ def print_table(summary: dict) -> None:
     print(f"\n{'method':18s} | {'pooled macro-F1':18s} | {'pooled accuracy':18s} | {'client-mean macro-F1 (D4)':26s} | seeds")
     print("-" * 100)
     for method, row in summary.items():
+        if not isinstance(row, dict):               # e.g. embedding_cache_sha256: provenance, not a method row
+            continue
         print(f"{method:18s} | {fmt(row['pooled_test_macro_f1']):18s} | {fmt(row['pooled_test_accuracy']):18s} | "
               f"{fmt(row.get('client_mean_macro_f1')):26s} | {row['n_seeds']}")
 
