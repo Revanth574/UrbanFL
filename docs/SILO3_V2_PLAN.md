@@ -294,6 +294,13 @@ Measured by `experiments/silo3_harvey_flood.py` (results/silo3_feasibility/harve
   with mapped inundation (inundated vs not) and with mapped flood depth.
 - **Rule, stated before the numbers:** if that agreement is weak, Harvey's hazard-only plan is reported as weak, and
   Palu carries the two-phase (hazard-only → imagery) result.
+- **"Weak", proposed 2026-11-10 before any number was computed (awaiting confirmation):**
+  - AUC of the proxy for inundated vs not-inundated mapped buildings < 0.60, **or**
+  - Spearman correlation of the proxy with mapped depth at inundated buildings < 0.30.
+- **Data:** Stage IV daily files 2017-08-25 to 09-01 (8 GeoTIFFs, in the manifest). Band 1 is the observation in
+  inches, on the ~4.76 km HRAP grid. That grid is coarse next to the 161 km² footprint, so the buildings fall in few
+  rainfall cells; the script reports how many.
+- **Code:** `experiments/silo3_harvey_rain.py`, committed but not yet run (it waits for the thresholds).
 
 ### Planner defaults: sources (2026-11-09)
 
