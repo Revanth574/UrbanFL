@@ -46,9 +46,12 @@ def archive(ref: str, prefixes: list[str], dest: Path = DEST) -> dict:
 
 def readme(info: dict, replaced_by: str) -> str:
     by_commit = Counter(info["training_commits"].values())
+    n_runs = len(info["training_commits"])                        # directories with a metrics.json
+    n_other = len(info["runs"]) - n_runs                          # e.g. the summaries built from those runs
     lines = [
         "# Legacy Silo 1 runs on the non-canonical embedding cache (88a4)", "",
-        f"These {len(info['runs'])} run directories ({info['n_files']} files) are byte-identical copies of the "
+        f"These {n_runs} run directories" + (f" and {n_other} summary location(s)" if n_other else "") +
+        f" ({info['n_files']} files) are byte-identical copies of the "
         f"committed versions at `{info['ref_commit']}`. They were trained on the embedding cache {CACHE_88A4}, not "
         "on the canonical Review 1 cache (e83f..., CUDA fp16).", "",
         f"They were replaced in `results/` by reruns on the canonical cache ({replaced_by}). The per-run comparison "

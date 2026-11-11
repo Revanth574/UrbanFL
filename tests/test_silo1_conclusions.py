@@ -37,6 +37,19 @@ def _dp(f1=0.43, eps=96.1, d_local=-0.17, p_local=0.0001):
                                "delta_vs_local_only": {"mean": d_local, "p": p_local}}}}
 
 
+def test_check_totals(tmp_path):
+    import json
+    from tools.silo1_conclusions import check_totals
+    p = tmp_path / "r.json"
+    p.write_text(json.dumps({"group": "g", "totals": {"exact": 1, "mismatch": 1}, "runs": [
+        {"prediction_files": {"predictions.json": {"status": "identical"}}, "metric_diffs": []},
+        {"prediction_files": {"predictions.json": {"status": "differs", "share": 0.99}},
+         "metric_diffs": [{"path": "/pooled_test_macro_f1", "delta": -0.002}, {"path": "/x", "delta": 5.0}]}]}))
+    c = check_totals(p)
+    assert c["prediction_files_identical"] == 1 and c["prediction_files"] == 2
+    assert c["min_prediction_agreement"] == 0.99 and c["max_abs_pooled_f1_delta"] == 0.002
+
+
 def test_dp_small_shift_is_not_a_conclusion_change_but_flips_and_epsilon_are():
     r = dp_changes(_dp(), _dp(f1=0.4317))
     assert r["conclusion_changes"] == [] and abs(r["max_abs_pooled_f1_change"] - 0.0017) < 1e-12
