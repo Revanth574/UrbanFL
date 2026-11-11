@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import time
 
 import numpy as np
@@ -77,7 +78,11 @@ def silo1_environment(device) -> dict:
     torch version, the training device and the torch CPU thread count (CPU float reductions, and so the last bits of
     every result, depend on it: the 92f80ae SGD runs reproduce bit for bit only at 2 threads)."""
     return {"embedding_cache": dict(_LOADED) if _LOADED else None, "torch": torch.__version__,
-            "torch_cuda": torch.version.cuda, "device": str(device), "torch_threads": torch.get_num_threads()}
+            "torch_cuda": torch.version.cuda, "device": str(device), "torch_threads": torch.get_num_threads(),
+            # reproducibility settings (2026-11-10 probe: a fixed thread count alone makes CPU runs bit-reproducible;
+            # MKL_CBWR / deterministic mode change the numbers, so they are recorded whenever set)
+            "mkl_cbwr": os.environ.get("MKL_CBWR"),
+            "torch_deterministic": torch.are_deterministic_algorithms_enabled()}
 
 
 def cache_sha_of(run: dict) -> str | None:
