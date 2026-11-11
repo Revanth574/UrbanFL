@@ -10,8 +10,8 @@ saved test predictions of the committed Silo 1 runs (no training) and reports, p
     micro-recall of "any actionable tweet predicted as SOME actionable class" (triage recall);
   - per-event recall of each actionable class (seed mean), only where the event has >= MIN_SUPPORT true examples.
 
-precision@k needs per-tweet class probabilities; the committed runs saved predicted labels only
-(predictions.json = y_true / y_pred), so precision@k is reported as missing, not estimated.
+Actionable = injured_dead, missing, displaced, infra_damage (user, 2026-11-11); donation is reported separately.
+precision@k needs per-tweet class probabilities, which the reruns save: see experiments/silo1_precision_at_k.py.
 
 Writes results/silo1_operator/summary.json.   Usage:  python -m experiments.silo1_operator
 """
@@ -31,9 +31,11 @@ OUT_DIR = RESULTS_DIR / "silo1_operator"
 MIN_SUPPORT = 3
 LABEL_IDS = list(range(len(LABELS)))
 
-# Classes whose tweets call for a responder action (rescue, medical, shelter, repair, aid logistics). Excluded:
-# caution_and_advice (warnings broadcast TO the public), sympathy, other_useful_information, not_related.
-ACTIONABLE = ("injured_dead", "missing", "displaced", "infra_damage", "donation")
+# Classes whose tweets call for a responder action (rescue, medical, shelter, repair). Approved set (user, 2026-11-11):
+# 4 classes; donation (aid logistics) is reported separately (DONATION below). Excluded: caution_and_advice
+# (warnings broadcast TO the public), sympathy, other_useful_information, not_related.
+ACTIONABLE = ("injured_dead", "missing", "displaced", "infra_damage")
+DONATION = "donation"
 
 METHODS = {   # label -> results dir / run-name prefix (all committed, test predictions saved)
     "local_only": "silo1_baselines/local_only",
@@ -67,6 +69,8 @@ def seed_report(predictions: dict) -> dict:
         "per_class": per_class,
         "actionable_macro_precision": float(np.mean([per_class[c]["precision"] for c in ACTIONABLE])),
         "actionable_macro_recall": float(np.mean([per_class[c]["recall"] for c in ACTIONABLE])),
+        "donation_precision": per_class[DONATION]["precision"],
+        "donation_recall": per_class[DONATION]["recall"],
         "triage_recall": float(is_act_pred[is_act_true].mean()),          # actionable -> some actionable class
         "triage_precision": float(is_act_true[is_act_pred].mean()),
         "per_event_recall": per_event,
@@ -91,7 +95,8 @@ def summarize_method(prefix: str) -> dict:
                  for e in events}
     return {"per_class": per_class,
             **{k: _ms([r[k] for r in reps]) for k in ("actionable_macro_precision", "actionable_macro_recall",
-                                                       "triage_recall", "triage_precision")},
+                                                       "triage_recall", "triage_precision",
+                                                       "donation_precision", "donation_recall")},
             "per_event_recall": per_event, "source": f"results/{prefix}_seed<k>/predictions.json"}
 
 
@@ -102,8 +107,9 @@ def main() -> None:
     summary = {
         "seeds": SEEDS, "embedding_cache_sha256": cache_sha, "actionable_classes": list(ACTIONABLE),
         "min_support_per_event": MIN_SUPPORT,
-        "precision_at_k": {"status": "missing", "reason": "committed runs saved predicted labels only "
-                                                          "(y_true / y_pred), no class probabilities"},
+        "donation_reported_separately": DONATION,
+        "precision_at_k": {"status": "see results/silo1_precision_at_k/metrics.json",
+                           "source": "experiments/silo1_precision_at_k.py, from the saved class probabilities"},
         "definitions": {"triage_recall": "share of actionable test tweets predicted as any actionable class",
                         "triage_precision": "share of tweets predicted actionable that are truly actionable",
                         "support": "pooled test examples of the class (identical across methods for a seed; "
@@ -118,7 +124,8 @@ def main() -> None:
         cells = " ".join(f"{d['per_class'][c]['precision']['mean']:.2f}/{d['per_class'][c]['recall']['mean']:.2f}   "
                          for c in ACTIONABLE)
         print(f"{m:20s} {cells}  {d['triage_recall']['mean']:.3f} / {d['triage_precision']['mean']:.3f}")
-    print("cells = precision/recall (mean over seeds); precision@k: missing (no saved probabilities)")
+    print("cells = precision/recall (mean over seeds); donation reported separately; precision@k: "
+          "results/silo1_precision_at_k/metrics.json")
 
 
 if __name__ == "__main__":
