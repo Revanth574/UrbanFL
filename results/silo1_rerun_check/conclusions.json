@@ -1,0 +1,1340 @@
+{
+ "out_json": "results/silo1_rerun_check/conclusions.json",
+ "alpha": 0.05,
+ "git": {
+  "commit": "da07e858b322119b00b71520971ba00f01aa0990",
+  "dirty": false
+ },
+ "inputs": {
+  "dp": [
+   "results\\legacy_cache88a4\\silo1_dp\\summary.json",
+   "results\\silo1_dp\\summary.json"
+  ],
+  "unseen": [
+   "results\\legacy_cache88a4\\silo1_unseen\\summary.json",
+   "results\\silo1_unseen\\summary.json"
+  ],
+  "perfold": [
+   "C:\\data\\checkpoints\\runs\\backup_runner_1a_652fbd5\\results\\silo1_unseen\\summary_per_fold_lr.json",
+   "results\\silo1_unseen\\summary_per_fold_lr.json"
+  ]
+ },
+ "checks": [
+  {
+   "report": "results/silo1_rerun_check/silo1_baselines.json",
+   "group": "silo1_baselines",
+   "totals": {
+    "exact": 48,
+    "mismatch": 0,
+    "not_rerun": 0,
+    "new": 0
+   },
+   "prediction_files": 48,
+   "prediction_files_identical": 48,
+   "min_prediction_agreement": 1.0,
+   "max_abs_pooled_f1_delta": 0.0
+  },
+  {
+   "report": "results/silo1_rerun_check/silo1_fl.json",
+   "group": "silo1_fl",
+   "totals": {
+    "exact": 45,
+    "mismatch": 0,
+    "not_rerun": 0,
+    "new": 0
+   },
+   "prediction_files": 45,
+   "prediction_files_identical": 45,
+   "min_prediction_agreement": 1.0,
+   "max_abs_pooled_f1_delta": 0.0
+  },
+  {
+   "report": "results/silo1_rerun_check/silo1_dp_e83f.json",
+   "group": "silo1_dp",
+   "totals": {
+    "exact": 80,
+    "mismatch": 0,
+    "not_rerun": 0,
+    "new": 0
+   },
+   "prediction_files": 160,
+   "prediction_files_identical": 160,
+   "min_prediction_agreement": 1.0,
+   "max_abs_pooled_f1_delta": 0.0
+  },
+  {
+   "report": "results/silo1_rerun_check/silo1_unseen_1a_e83f.json",
+   "group": "silo1_unseen",
+   "totals": {
+    "exact": 166,
+    "mismatch": 0,
+    "not_rerun": 0,
+    "new": 0
+   },
+   "prediction_files": 46,
+   "prediction_files_identical": 46,
+   "min_prediction_agreement": 1.0,
+   "max_abs_pooled_f1_delta": 0.0
+  },
+  {
+   "report": "results/silo1_rerun_check/silo1_dp_88a4.json",
+   "group": "silo1_dp",
+   "totals": {
+    "exact": 0,
+    "mismatch": 41,
+    "not_rerun": 0,
+    "new": 0
+   },
+   "prediction_files": 80,
+   "prediction_files_identical": 11,
+   "min_prediction_agreement": 0.9900320398718405,
+   "max_abs_pooled_f1_delta": 0.0016918884065278417
+  },
+  {
+   "report": "results/silo1_rerun_check/silo1_unseen_shared_88a4.json",
+   "group": "silo1_unseen",
+   "totals": {
+    "exact": 0,
+    "mismatch": 105,
+    "not_rerun": 0,
+    "new": 0
+   },
+   "prediction_files": 105,
+   "prediction_files_identical": 20,
+   "min_prediction_agreement": 0.9985760056959773,
+   "max_abs_pooled_f1_delta": 0.0014962936801254934
+  }
+ ],
+ "unseen_shared": {
+  "conclusion_changes": [
+   "fedavg_vs_centralized_over_events/clear: {'fedavg_better': 3, 'centralized_better': 0} -> {'fedavg_better': 2, 'centralized_better': 0}",
+   "per-event outcome 2013_Pakistan_eq: fedavg_better -> comparable"
+  ],
+  "paired_tests": {
+   "over_seeds_pooled_macro_f1/fedavg_E1_minus_local_only": {
+    "old_mean": 0.16052342494175087,
+    "new_mean": 0.16048595768876456,
+    "delta": -3.7467252986311816e-05,
+    "p_paired_t_holm": [
+     5.429734995655726e-06,
+     5.100097011120042e-06
+    ]
+   },
+   "over_seeds_pooled_macro_f1/fedavg_E1_minus_centralized": {
+    "old_mean": 0.006592489408441949,
+    "new_mean": 0.006599164558389758,
+    "delta": 6.675149947809635e-06,
+    "p_paired_t_holm": [
+     0.0008539064656328595,
+     0.0009797671877604412
+    ]
+   },
+   "over_seeds_pooled_macro_f1/centralized_minus_local_only": {
+    "old_mean": 0.15393093553330894,
+    "new_mean": 0.15388679313037482,
+    "delta": -4.414240293412752e-05,
+    "p_paired_t_holm": [
+     5.429734995655726e-06,
+     5.100097011120042e-06
+    ]
+   },
+   "over_events_seed_mean_d4_macro_f1/fedavg_E1_minus_local_only": {
+    "old_mean": 0.13744392997758795,
+    "new_mean": 0.13732115618234464,
+    "delta": -0.00012277379524330834,
+    "p_paired_t_holm": [
+     1.7797919442385017e-06,
+     1.7600984131687924e-06
+    ],
+    "p_wilcoxon_exact_holm": [
+     0.005859375,
+     0.005859375
+    ],
+    "wins": [
+     10,
+     10
+    ],
+    "losses": [
+     0,
+     0
+    ]
+   },
+   "over_events_seed_mean_d4_macro_f1/fedavg_E1_minus_centralized": {
+    "old_mean": 0.007341858997222806,
+    "new_mean": 0.007267883490609939,
+    "delta": -7.397550661286667e-05,
+    "p_paired_t_holm": [
+     0.04175915287340459,
+     0.044534102380861564
+    ],
+    "p_wilcoxon_exact_holm": [
+     0.005859375,
+     0.005859375
+    ],
+    "wins": [
+     9,
+     9
+    ],
+    "losses": [
+     1,
+     1
+    ]
+   },
+   "over_events_seed_mean_d4_macro_f1/centralized_minus_local_only": {
+    "old_mean": 0.13010207098036514,
+    "new_mean": 0.13005327269173472,
+    "delta": -4.879828863041391e-05,
+    "p_paired_t_holm": [
+     1.7797919442385017e-06,
+     1.7600984131687924e-06
+    ],
+    "p_wilcoxon_exact_holm": [
+     0.005859375,
+     0.005859375
+    ],
+    "wins": [
+     10,
+     10
+    ],
+    "losses": [
+     0,
+     0
+    ]
+   }
+  },
+  "fedavg_vs_centralized": {
+   "verdict": [
+    "comparable",
+    "comparable"
+   ],
+   "wins_by_seed_mean": [
+    9,
+    9
+   ],
+   "losses_by_seed_mean": [
+    1,
+    1
+   ],
+   "clear": [
+    {
+     "fedavg_better": 3,
+     "centralized_better": 0
+    },
+    {
+     "fedavg_better": 2,
+     "centralized_better": 0
+    }
+   ]
+  },
+  "per_event": {
+   "2013_Pakistan_eq": {
+    "old": "fedavg_better",
+    "new": "comparable",
+    "mean_diff_delta": -0.0008770576230902158
+   },
+   "2014_California_Earthquake": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": 0.0002622434533707252
+   },
+   "2014_Chile_Earthquake_cl": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": 8.159172046884322e-07
+   },
+   "2014_Chile_Earthquake_en": {
+    "old": "fedavg_better",
+    "new": "fedavg_better",
+    "mean_diff_delta": 0.00011983098252088542
+   },
+   "2014_Hurricane_Odile_Mexico_en": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": -0.000565694800274663
+   },
+   "2014_India_floods": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": -0.0001926543965935501
+   },
+   "2014_Pakistan_floods": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": 0.00018698879942427062
+   },
+   "2014_Philippines_Typhoon_Hagupit_en": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": 0.0002480155035906144
+   },
+   "2015_Cyclone_Pam_en": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": -5.5854899102913795e-05
+   },
+   "2015_Nepal_Earthquake_en": {
+    "old": "fedavg_better",
+    "new": "fedavg_better",
+    "mean_diff_delta": 0.0001336119968219805
+   }
+  },
+  "table_means": {
+   "local_only": {
+    "pooled_heldout_macro_f1": {
+     "old": 0.44553647942788077,
+     "new": 0.4455700106190183,
+     "delta": 3.3531191137525784e-05
+    },
+    "pooled_heldout_accuracy": {
+     "old": 0.4909525929883932,
+     "new": 0.4909905898417787,
+     "delta": 3.7996853385457996e-05
+    },
+    "pooled_heldout_test_split_macro_f1": {
+     "old": 0.44281833032971474,
+     "new": 0.4428448975789777,
+     "delta": 2.656724926297649e-05
+    },
+    "event_mean_d4_macro_f1": {
+     "old": 0.37535181980952315,
+     "new": 0.37537528554893285,
+     "delta": 2.3465739409700426e-05
+    }
+   },
+   "fedavg_E1": {
+    "pooled_heldout_macro_f1": {
+     "old": 0.6060599043696315,
+     "new": 0.6060559683077829,
+     "delta": -3.93606184867501e-06
+    },
+    "pooled_heldout_accuracy": {
+     "old": 0.6438044349452311,
+     "new": 0.6438471814052898,
+     "delta": 4.274646005875127e-05
+    },
+    "pooled_heldout_test_split_macro_f1": {
+     "old": 0.6084652293753685,
+     "new": 0.6084835960091135,
+     "delta": 1.836663374499281e-05
+    },
+    "event_mean_d4_macro_f1": {
+     "old": 0.512795749787111,
+     "new": 0.5126964417312776,
+     "delta": -9.930805583335811e-05
+    }
+   },
+   "centralized": {
+    "pooled_heldout_macro_f1": {
+     "old": 0.5994674149611897,
+     "new": 0.5994568037493931,
+     "delta": -1.0611211796573983e-05
+    },
+    "pooled_heldout_accuracy": {
+     "old": 0.6346460058776382,
+     "new": 0.6346673791076677,
+     "delta": 2.1373230029486656e-05
+    },
+    "pooled_heldout_test_split_macro_f1": {
+     "old": 0.5990981715316341,
+     "new": 0.5990220482170372,
+     "delta": -7.61233145969431e-05
+    },
+    "event_mean_d4_macro_f1": {
+     "old": 0.5054538907898883,
+     "new": 0.5054285582406676,
+     "delta": -2.5332549220768996e-05
+    }
+   }
+  }
+ },
+ "unseen_per_fold": {
+  "conclusion_changes": [],
+  "paired_tests": {
+   "over_seeds_pooled_macro_f1/fedavg_E1_minus_local_only": {
+    "old_mean": 0.16052342494175087,
+    "new_mean": 0.16048595768876456,
+    "delta": -3.7467252986311816e-05,
+    "p_paired_t_holm": [
+     5.429734995655726e-06,
+     5.100097011120042e-06
+    ]
+   },
+   "over_seeds_pooled_macro_f1/fedavg_E1_minus_centralized": {
+    "old_mean": 0.012462395927499093,
+    "new_mean": 0.012446890865569582,
+    "delta": -1.5505061929510858e-05,
+    "p_paired_t_holm": [
+     0.004040997519228335,
+     0.0045582996556593515
+    ]
+   },
+   "over_seeds_pooled_macro_f1/centralized_minus_local_only": {
+    "old_mean": 0.1480610290142518,
+    "new_mean": 0.14803906682319495,
+    "delta": -2.1962191056851266e-05,
+    "p_paired_t_holm": [
+     5.429734995655726e-06,
+     5.165353446449931e-06
+    ]
+   },
+   "over_events_seed_mean_d4_macro_f1/fedavg_E1_minus_local_only": {
+    "old_mean": 0.13744392997758795,
+    "new_mean": 0.13732115618234464,
+    "delta": -0.00012277379524330834,
+    "p_paired_t_holm": [
+     2.346650224577267e-06,
+     2.3659445830544754e-06
+    ],
+    "p_wilcoxon_exact_holm": [
+     0.005859375,
+     0.005859375
+    ],
+    "wins": [
+     10,
+     10
+    ],
+    "losses": [
+     0,
+     0
+    ]
+   },
+   "over_events_seed_mean_d4_macro_f1/fedavg_E1_minus_centralized": {
+    "old_mean": 0.010073610058000698,
+    "new_mean": 0.009962767225856584,
+    "delta": -0.00011084283214411392,
+    "p_paired_t_holm": [
+     0.027442747282726214,
+     0.030014899522228477
+    ],
+    "p_wilcoxon_exact_holm": [
+     0.005859375,
+     0.005859375
+    ],
+    "wins": [
+     10,
+     10
+    ],
+    "losses": [
+     0,
+     0
+    ]
+   },
+   "over_events_seed_mean_d4_macro_f1/centralized_minus_local_only": {
+    "old_mean": 0.12737031991958725,
+    "new_mean": 0.12735838895648807,
+    "delta": -1.1930963099177072e-05,
+    "p_paired_t_holm": [
+     2.346650224577267e-06,
+     2.3659445830544754e-06
+    ],
+    "p_wilcoxon_exact_holm": [
+     0.005859375,
+     0.005859375
+    ],
+    "wins": [
+     10,
+     10
+    ],
+    "losses": [
+     0,
+     0
+    ]
+   }
+  },
+  "fedavg_vs_centralized": {
+   "verdict": [
+    "comparable",
+    "comparable"
+   ],
+   "wins_by_seed_mean": [
+    10,
+    10
+   ],
+   "losses_by_seed_mean": [
+    0,
+    0
+   ],
+   "clear": [
+    {
+     "fedavg_better": 3,
+     "centralized_better": 0
+    },
+    {
+     "fedavg_better": 3,
+     "centralized_better": 0
+    }
+   ]
+  },
+  "per_event": {
+   "2013_Pakistan_eq": {
+    "old": "fedavg_better",
+    "new": "fedavg_better",
+    "mean_diff_delta": -0.0007857157244124061
+   },
+   "2014_California_Earthquake": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": -6.724342856071451e-05
+   },
+   "2014_Chile_Earthquake_cl": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": 1.6911900740934627e-07
+   },
+   "2014_Chile_Earthquake_en": {
+    "old": "fedavg_better",
+    "new": "fedavg_better",
+    "mean_diff_delta": 0.0001574864457964953
+   },
+   "2014_Hurricane_Odile_Mexico_en": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": -0.00036712030088212886
+   },
+   "2014_India_floods": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": -0.0001926543965935501
+   },
+   "2014_Pakistan_floods": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": -0.00015511333003733743
+   },
+   "2014_Philippines_Typhoon_Hagupit_en": {
+    "old": "fedavg_better",
+    "new": "fedavg_better",
+    "mean_diff_delta": 0.0002180948415091196
+   },
+   "2015_Cyclone_Pam_en": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": 5.2098662707700255e-05
+   },
+   "2015_Nepal_Earthquake_en": {
+    "old": "comparable",
+    "new": "comparable",
+    "mean_diff_delta": 3.1569790024742195e-05
+   }
+  },
+  "table_means": {
+   "local_only": {
+    "pooled_heldout_macro_f1": {
+     "old": 0.44553647942788077,
+     "new": 0.4455700106190183,
+     "delta": 3.3531191137525784e-05
+    },
+    "pooled_heldout_accuracy": {
+     "old": 0.4909525929883932,
+     "new": 0.4909905898417787,
+     "delta": 3.7996853385457996e-05
+    },
+    "pooled_heldout_test_split_macro_f1": {
+     "old": 0.44281833032971474,
+     "new": 0.4428448975789777,
+     "delta": 2.656724926297649e-05
+    },
+    "event_mean_d4_macro_f1": {
+     "old": 0.37535181980952315,
+     "new": 0.37537528554893285,
+     "delta": 2.3465739409700426e-05
+    }
+   },
+   "fedavg_E1": {
+    "pooled_heldout_macro_f1": {
+     "old": 0.6060599043696315,
+     "new": 0.6060559683077829,
+     "delta": -3.93606184867501e-06
+    },
+    "pooled_heldout_accuracy": {
+     "old": 0.6438044349452311,
+     "new": 0.6438471814052898,
+     "delta": 4.274646005875127e-05
+    },
+    "pooled_heldout_test_split_macro_f1": {
+     "old": 0.6084652293753685,
+     "new": 0.6084835960091135,
+     "delta": 1.836663374499281e-05
+    },
+    "event_mean_d4_macro_f1": {
+     "old": 0.512795749787111,
+     "new": 0.5126964417312776,
+     "delta": -9.930805583335811e-05
+    }
+   },
+   "centralized": {
+    "pooled_heldout_macro_f1": {
+     "old": 0.5935975084421325,
+     "new": 0.5936090774422134,
+     "delta": 1.1569000080813296e-05
+    },
+    "pooled_heldout_accuracy": {
+     "old": 0.6305744055570398,
+     "new": 0.6305850921720545,
+     "delta": 1.0686615014687817e-05
+    },
+    "pooled_heldout_test_split_macro_f1": {
+     "old": 0.5940831817365263,
+     "new": 0.5940831817365263,
+     "delta": 0.0
+    },
+    "event_mean_d4_macro_f1": {
+     "old": 0.5027221397291103,
+     "new": 0.5027336745054208,
+     "delta": 1.153477631055111e-05
+    }
+   }
+  }
+ },
+ "dp": {
+  "conclusion_changes": [],
+  "rows": {
+   "dp_z0_C0.1_q0.5": {
+    "epsilon": [
+     null,
+     null
+    ],
+    "pooled_macro_f1": {
+     "old": 0.5887140496649944,
+     "new": 0.5887140496649944,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.05993632395556039,
+      -0.05993632395556039
+     ],
+     "p": [
+      2.0671060681185827e-05,
+      2.0671060681185827e-05
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.011140566652949513,
+      -0.011140566652949513
+     ],
+     "p": [
+      0.0904288836241534,
+      0.0904288836241534
+     ]
+    }
+   },
+   "dp_z0.5_C0.1_q0.5": {
+    "epsilon": [
+     146.7161167124044,
+     146.7161167124044
+    ],
+    "pooled_macro_f1": {
+     "old": 0.5716923065643005,
+     "new": 0.5716923065643005,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.07695806705625419,
+      -0.07695806705625419
+     ],
+     "p": [
+      0.0002076779430411836,
+      0.0002076779430411836
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.02816230975364331,
+      -0.02816230975364331
+     ],
+     "p": [
+      0.016456437628454865,
+      0.016456437628454865
+     ]
+    }
+   },
+   "dp_z1_C0.1_q0.5": {
+    "epsilon": [
+     42.865202211826606,
+     42.865202211826606
+    ],
+    "pooled_macro_f1": {
+     "old": 0.4530052909343363,
+     "new": 0.4530052909343363,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.19564508268621839,
+      -0.19564508268621839
+     ],
+     "p": [
+      0.000176635283280484,
+      0.000176635283280484
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.14684932538360754,
+      -0.14684932538360754
+     ],
+     "p": [
+      0.0005171386227173197,
+      0.0005171386227173197
+     ]
+    }
+   },
+   "dp_z2_C0.1_q0.5": {
+    "epsilon": [
+     15.392464192991284,
+     15.392464192991284
+    ],
+    "pooled_macro_f1": {
+     "old": 0.2162364202446025,
+     "new": 0.2162364202446025,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.4324139533759522,
+      -0.4324139533759522
+     ],
+     "p": [
+      9.899424683228044e-06,
+      9.899424683228044e-06
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.3836181960733413,
+      -0.3836181960733413
+     ],
+     "p": [
+      7.737973156473236e-06,
+      7.737973156473236e-06
+     ]
+    }
+   },
+   "dp_z0_C1_q0.5": {
+    "epsilon": [
+     null,
+     null
+    ],
+    "pooled_macro_f1": {
+     "old": 0.6361739325612163,
+     "new": 0.6361739325612163,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.012476441059338362,
+      -0.012476441059338362
+     ],
+     "p": [
+      0.0034655524920952697,
+      0.0034655524920952697
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      0.03631931624327252,
+      0.03631931624327252
+     ],
+     "p": [
+      0.0005414126605493719,
+      0.0005414126605493719
+     ]
+    }
+   },
+   "dp_z0.5_C1_q0.5": {
+    "epsilon": [
+     146.7161167124044,
+     146.7161167124044
+    ],
+    "pooled_macro_f1": {
+     "old": 0.39399957790411605,
+     "new": 0.39399957790411605,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.2546507957164386,
+      -0.2546507957164386
+     ],
+     "p": [
+      6.475678668692725e-05,
+      6.475678668692725e-05
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.2058550384138278,
+      -0.2058550384138278
+     ],
+     "p": [
+      0.0001192861543634725,
+      0.0001192861543634725
+     ]
+    }
+   },
+   "dp_z1_C1_q0.5": {
+    "epsilon": [
+     42.865202211826606,
+     42.865202211826606
+    ],
+    "pooled_macro_f1": {
+     "old": 0.30681012279576664,
+     "new": 0.30681012279576664,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.3418402508247881,
+      -0.3418402508247881
+     ],
+     "p": [
+      1.7373788945751978e-05,
+      1.7373788945751978e-05
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.2930444935221772,
+      -0.2930444935221772
+     ],
+     "p": [
+      2.3426006881335927e-05,
+      2.3426006881335927e-05
+     ]
+    }
+   },
+   "dp_z2_C1_q0.5": {
+    "epsilon": [
+     15.392464192991284,
+     15.392464192991284
+    ],
+    "pooled_macro_f1": {
+     "old": 0.1884212947957211,
+     "new": 0.1884212947957211,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.4602290788248336,
+      -0.4602290788248336
+     ],
+     "p": [
+      8.944379179574786e-06,
+      8.944379179574786e-06
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.4114333215222228,
+      -0.4114333215222228
+     ],
+     "p": [
+      5.822834965340353e-06,
+      5.822834965340353e-06
+     ]
+    }
+   },
+   "dp_z0_C0.5_q0.5": {
+    "epsilon": [
+     null,
+     null
+    ],
+    "pooled_macro_f1": {
+     "old": 0.6359812910625579,
+     "new": 0.6361409378162477,
+     "delta": 0.00015964675368984604
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.012669082557996902,
+      -0.012509435804307124
+     ],
+     "p": [
+      0.007169224237322892,
+      0.005960417966039179
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      0.03612667474461397,
+      0.036286321498303756
+     ],
+     "p": [
+      0.00090184387055557,
+      0.0009178411549637444
+     ]
+    }
+   },
+   "dp_z0.5_C0.5_q0.5": {
+    "epsilon": [
+     146.7161167124044,
+     146.7161167124044
+    ],
+    "pooled_macro_f1": {
+     "old": 0.4255787273960422,
+     "new": 0.42509907307815425,
+     "delta": -0.0004796543178879342
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.22307164622451245,
+      -0.22355130054240044
+     ],
+     "p": [
+      0.00011243681338473956,
+      0.00010417585958528554
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.1742758889219016,
+      -0.1747555432397896
+     ],
+     "p": [
+      0.00025316730013637436,
+      0.000238100153925957
+     ]
+    }
+   },
+   "dp_z1_C0.5_q0.5": {
+    "epsilon": [
+     42.865202211826606,
+     42.865202211826606
+    ],
+    "pooled_macro_f1": {
+     "old": 0.30692445439914284,
+     "new": 0.3070373060505325,
+     "delta": 0.00011285165138963382
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.341725919221412,
+      -0.34161306757002224
+     ],
+     "p": [
+      2.4119425939082708e-05,
+      2.443703226874689e-05
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.29293016191880106,
+      -0.2928173102674113
+     ],
+     "p": [
+      2.9230608115524936e-05,
+      2.976168153116201e-05
+     ]
+    }
+   },
+   "dp_z2_C0.5_q0.5": {
+    "epsilon": [
+     15.392464192991284,
+     15.392464192991284
+    ],
+    "pooled_macro_f1": {
+     "old": 0.1882830191107232,
+     "new": 0.1888455264699715,
+     "delta": 0.0005625073592482877
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.46036735450983146,
+      -0.45980484715058323
+     ],
+     "p": [
+      8.851071800771138e-06,
+      9.356485640564758e-06
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.41157159720722064,
+      -0.4110090898479723
+     ],
+     "p": [
+      5.5573069454617924e-06,
+      6.050135774702928e-06
+     ]
+    }
+   },
+   "dp_z0_C0.1_q1": {
+    "epsilon": [
+     null,
+     null
+    ],
+    "pooled_macro_f1": {
+     "old": 0.5848839890760693,
+     "new": 0.5848839890760693,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.06376638454448538,
+      -0.06376638454448538
+     ],
+     "p": [
+      2.183919133616188e-05,
+      2.183919133616188e-05
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.014970627241874502,
+      -0.014970627241874502
+     ],
+     "p": [
+      0.028245683469444165,
+      0.028245683469444165
+     ]
+    }
+   },
+   "dp_z0.5_C0.1_q1": {
+    "epsilon": [
+     294.8612600716533,
+     294.8612600716533
+    ],
+    "pooled_macro_f1": {
+     "old": 0.5835964883776318,
+     "new": 0.5835964883776318,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.06505388524292295,
+      -0.06505388524292295
+     ],
+     "p": [
+      0.00017431595816512805,
+      0.00017431595816512805
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.016258127940312072,
+      -0.016258127940312072
+     ],
+     "p": [
+      0.03545932783971457,
+      0.03545932783971457
+     ]
+    }
+   },
+   "dp_z1_C0.1_q1": {
+    "epsilon": [
+     96.11630842505602,
+     96.11630842505602
+    ],
+    "pooled_macro_f1": {
+     "old": 0.5685591053273653,
+     "new": 0.5685591053273653,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.0800912682931894,
+      -0.0800912682931894
+     ],
+     "p": [
+      0.0002671348855672173,
+      0.0002671348855672173
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.03129551099057852,
+      -0.03129551099057852
+     ],
+     "p": [
+      0.010323099719322193,
+      0.010323099719322193
+     ]
+    }
+   },
+   "dp_z2_C0.1_q1": {
+    "epsilon": [
+     35.08175401905626,
+     35.08175401905626
+    ],
+    "pooled_macro_f1": {
+     "old": 0.4566776253062349,
+     "new": 0.4566776253062349,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.19197274831431982,
+      -0.19197274831431982
+     ],
+     "p": [
+      0.00016570620589653057,
+      0.00016570620589653057
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.14317699101170894,
+      -0.14317699101170894
+     ],
+     "p": [
+      0.0004186919996064407,
+      0.0004186919996064407
+     ]
+    }
+   },
+   "dp_z0_C1_q1": {
+    "epsilon": [
+     null,
+     null
+    ],
+    "pooled_macro_f1": {
+     "old": 0.6308931485488338,
+     "new": 0.6308931485488338,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.01775722507172084,
+      -0.01775722507172084
+     ],
+     "p": [
+      0.0013511425647889479,
+      0.0013511425647889479
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      0.031038532230890037,
+      0.031038532230890037
+     ],
+     "p": [
+      0.001374844330764272,
+      0.001374844330764272
+     ]
+    }
+   },
+   "dp_z0.5_C1_q1": {
+    "epsilon": [
+     294.8612600716533,
+     294.8612600716533
+    ],
+    "pooled_macro_f1": {
+     "old": 0.4978679467294092,
+     "new": 0.4978679467294092,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.15078242689114557,
+      -0.15078242689114557
+     ],
+     "p": [
+      4.0694959318463575e-05,
+      4.0694959318463575e-05
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.10198666958853471,
+      -0.10198666958853471
+     ],
+     "p": [
+      0.0003128339620466897,
+      0.0003128339620466897
+     ]
+    }
+   },
+   "dp_z1_C1_q1": {
+    "epsilon": [
+     96.11630842505602,
+     96.11630842505602
+    ],
+    "pooled_macro_f1": {
+     "old": 0.39492540402915516,
+     "new": 0.39492540402915516,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.25372496959139956,
+      -0.25372496959139956
+     ],
+     "p": [
+      4.7431014458624904e-05,
+      4.7431014458624904e-05
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.2049292122887887,
+      -0.2049292122887887
+     ],
+     "p": [
+      6.955855853478101e-05,
+      6.955855853478101e-05
+     ]
+    }
+   },
+   "dp_z2_C1_q1": {
+    "epsilon": [
+     35.08175401905626,
+     35.08175401905626
+    ],
+    "pooled_macro_f1": {
+     "old": 0.31074206906044893,
+     "new": 0.31074206906044893,
+     "delta": 0.0
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.3379083045601058,
+      -0.3379083045601058
+     ],
+     "p": [
+      2.1539477164621327e-05,
+      2.1539477164621327e-05
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.28911254725749486,
+      -0.28911254725749486
+     ],
+     "p": [
+      2.4086006638533533e-05,
+      2.4086006638533533e-05
+     ]
+    }
+   },
+   "dp_z0_C0.5_q1": {
+    "epsilon": [
+     null,
+     null
+    ],
+    "pooled_macro_f1": {
+     "old": 0.631186658126011,
+     "new": 0.630993677797885,
+     "delta": -0.00019298032812609112
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.017463715494543664,
+      -0.01765669582266973
+     ],
+     "p": [
+      0.0018801809808743123,
+      0.001846600909348017
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      0.031332041808067215,
+      0.031139061479941145
+     ],
+     "p": [
+      0.0016637471264716844,
+      0.001724130534280535
+     ]
+    }
+   },
+   "dp_z0.5_C0.5_q1": {
+    "epsilon": [
+     294.8612600716533,
+     294.8612600716533
+    ],
+    "pooled_macro_f1": {
+     "old": 0.572537606937317,
+     "new": 0.5723875074283151,
+     "delta": -0.00015009950900191082
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.07611276668323767,
+      -0.0762628661922395
+     ],
+     "p": [
+      0.0001224623685585968,
+      0.0001250277443768195
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.0273170093806268,
+      -0.02746710888962862
+     ],
+     "p": [
+      0.009478699635767066,
+      0.00938683222076533
+     ]
+    }
+   },
+   "dp_z1_C0.5_q1": {
+    "epsilon": [
+     96.11630842505602,
+     96.11630842505602
+    ],
+    "pooled_macro_f1": {
+     "old": 0.42937421183557933,
+     "new": 0.4292247977426274,
+     "delta": -0.0001494140929519383
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.2192761617849753,
+      -0.21942557587792727
+     ],
+     "p": [
+      6.353959364366559e-05,
+      6.647718499281803e-05
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.17048040448236443,
+      -0.1706298185753164
+     ],
+     "p": [
+      0.0001466055273064127,
+      0.0001534825351401239
+     ]
+    }
+   },
+   "dp_z2_C0.5_q1": {
+    "epsilon": [
+     35.08175401905626,
+     35.08175401905626
+    ],
+    "pooled_macro_f1": {
+     "old": 0.3090990318575277,
+     "new": 0.3091812677882581,
+     "delta": 8.223593073042323e-05
+    },
+    "delta_vs_fedavg_E1": {
+     "mean": [
+      -0.339551341763027,
+      -0.3394691058322966
+     ],
+     "p": [
+      2.1633400419269015e-05,
+      2.1181243183888628e-05
+     ]
+    },
+    "delta_vs_local_only": {
+     "mean": [
+      -0.2907555844604161,
+      -0.2906733485296857
+     ],
+     "p": [
+      2.170743387317257e-05,
+      2.0975370850051333e-05
+     ]
+    }
+   }
+  },
+  "max_abs_pooled_f1_change": 0.0005625073592482877,
+  "figure_f_inputs": "epsilon and pooled macro-F1 per row (unchanged epsilon => only the F1 axis moves)"
+ }
+}

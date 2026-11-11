@@ -119,3 +119,9 @@ palu-tsunami and hurricane-michael.
   0.8902, so lr 1e-4 is kept as the pre-registered rule says. S1 is running.
 - 2026-11-08: the phase B feasibility desk research is written up in `docs/SILO3_V2_PLAN.md`. The computational part
   waits for free commit memory above 3 GB.
+- 2026-11-11: the Silo 1 reruns on the canonical cache are done and committed (da07e85).
+  - Every e83f run reproduced exactly, at the originals' thread counts.
+  - The 88a4 runs are archived in `results/legacy_cache88a4/` and replaced.
+  - Procedure: `docs/SILO1_RERUNS.md`. Numbers and conclusion changes: `docs/SILO1_RERUN_REPORT.md`.
+  - precision@k is computed from the saved probabilities (`results/silo1_precision_at_k/`).
+  - Phase B planner work continues on `phaseB/planner`.
