@@ -6362,9 +6362,10 @@
    "size_weighted_best_val_loss": 1.3938687631522857
   },
   "training_git": {
-   "commit": "92f80ae11e55f24e2fc921fa05e9b2bd3ce345cb",
+   "commit": "4525717fd04e960caa75498e6b1a8e14766a7e46",
    "dirty": false
-  }
+  },
+  "probabilities_file": "probabilities.npz (test, per client, LABELS order)"
  },
  "seed": 0,
  "config": {
@@ -6385,6 +6386,7 @@
    1.0
   ],
   "method": "local_only",
+  "recipe": "sgd",
   "lr": 1.0,
   "device": "cpu",
   "labels": [
@@ -6416,6 +6418,20 @@
    "min_client_rows": 200,
    "final_rows": 18715,
    "n_clients": 10
+  },
+  "environment": {
+   "embedding_cache": {
+    "path": "data/cache/silo1_emb.npy",
+    "sha256": "e83ffb635c83db331489bf4125051fbf509ef526963d74c775cc35eeecde9914",
+    "index_sha256": "f16732941813375b9e6a9c4fcef3d9b49b3fa2a5114ce8bc40c8af87bd65be58",
+    "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "encode_device": "cuda",
+    "dtype_during_encoding": "float16"
+   },
+   "torch": "2.14.1+cu126",
+   "torch_cuda": "12.6",
+   "device": "cpu",
+   "torch_threads": 2
   }
  },
  "split_sizes": {
@@ -6470,11 +6486,11 @@
    "test": 450
   }
  },
- "runtime_s": 82.957,
+ "runtime_s": 109.827,
  "git": {
-  "commit": "92f80ae11e55f24e2fc921fa05e9b2bd3ce345cb",
+  "commit": "4525717fd04e960caa75498e6b1a8e14766a7e46",
   "dirty": false
  },
- "written_at": "2026-10-27T16:31:59",
+ "written_at": "2026-11-10T20:18:16",
  "python": "3.11.9"
 }
