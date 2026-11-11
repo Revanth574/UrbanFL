@@ -318,7 +318,16 @@ Measured by `experiments/silo3_harvey_flood.py` (results/silo3_feasibility/harve
 - **Data:** Stage IV daily files 2017-08-25 to 09-01 (8 GeoTIFFs, in the manifest). Band 1 is the observation in
   inches, on the ~4.76 km HRAP grid. That grid is coarse next to the 161 km² footprint, so the buildings fall in few
   rainfall cells; the script reports how many.
-- **Code:** `experiments/silo3_harvey_rain.py`. It runs after the Silo 1 reruns finish (one heavy job at a time).
+- **Code:** `experiments/silo3_harvey_rain.py`.
+- **Outcome (run 2026-11-11 at 2fbe564; `results/silo3_feasibility/harvey_rain/metrics.json`):**
+  - Rule 1: 24 distinct Stage IV cells cover the 2,274 mapped buildings (≥ 10), so the cross-check is computed.
+  - AUC, rainfall proxy vs mapped inundation: 0.607, 95% cluster-bootstrap CI 0.446–0.702. The CI crosses band
+    edges: **inconclusive**.
+  - Spearman, proxy vs mapped depth: −0.23, CI −0.50 to 0.12. The whole CI is below 0.30: **no useful signal**.
+  - **Verdict: inconclusive.** Under rule 4, Harvey's hazard-only plan does not stand, and **Palu carries the
+    two-phase (hazard-only → imagery) result**. Harvey keeps a planner showcase with imagery-derived damage only.
+  - Information only, not part of the rule: the proxy's AUC for major + destroyed vs no + minor damage over all
+    classified buildings is 0.515.
 
 ### Planner defaults: sources (2026-11-09)
 

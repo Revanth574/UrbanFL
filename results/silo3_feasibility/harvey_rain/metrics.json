@@ -1,0 +1,129 @@
+{
+ "metrics": {
+  "proxy": "Stage IV storm-total rainfall 2017-08-25..09-01 (inches) at the building centroid: a PROXY",
+  "buildings": 23014,
+  "with_rainfall": 23014,
+  "distinct_stageiv_cells": 65,
+  "rainfall_in": {
+   "min": 29.456692522391677,
+   "median": 35.32283413410187,
+   "max": 39.7913393676281
+  },
+  "mapped_without_rainfall": 0,
+  "cross_check": {
+   "mapped_buildings": 2274,
+   "mapped_inundated": 1586,
+   "distinct_stageiv_cells_mapped": 24,
+   "min_cells": 10,
+   "inundated_with_depth": 1509,
+   "auc_inundation": {
+    "estimate": 0.6065564606000176,
+    "ci95": [
+     0.446405127525381,
+     0.7021366857130436
+    ],
+    "band": "inconclusive"
+   },
+   "spearman_depth": {
+    "estimate": -0.23195036925410825,
+    "ci95": [
+     -0.49630215010599465,
+     0.11544020214852474
+    ],
+    "band": "no useful signal"
+   },
+   "bootstrap": {
+    "n_cells": 24,
+    "replicates": 2000,
+    "seed": 0,
+    "valid_replicates": [
+     2000,
+     2000
+    ],
+    "note": "cluster bootstrap over Stage IV cells: simulation randomness, seeded"
+   },
+   "verdict": "inconclusive",
+   "consequence": "Harvey's hazard-only plan does not stand; Palu carries the two-phase result"
+  },
+  "rules": {
+   "min_cells": 10,
+   "auc_edges": [
+    0.6,
+    0.7
+   ],
+   "spearman_edges": [
+    0.3,
+    0.5
+   ],
+   "bands": [
+    "no useful signal",
+    "weak",
+    "usable"
+   ],
+   "source": "docs/SILO3_V2_PLAN.md, confirmed by the user 2026-11-11 before this run"
+  },
+  "information_only": {
+   "auc_major_destroyed_vs_no_minor": 0.5154043973457114,
+   "classified_buildings": 22725
+  },
+  "stageiv_files": {
+   "20170825": "2b9ef1b8648a435920548719c39f3ad8e058cde708b4b23c9e39a2a64a02ee4c",
+   "20170826": "c60972d7936f609ef4503575ec460c5259a74f0b3c64b8caadd22fc13bdde1aa",
+   "20170827": "dfc38a55581ff2d3321050504b0fde367fc1b7e3f1aecf8919fdd6bf426e67c1",
+   "20170828": "d5ea5736aea8148ee0e1b0ad08be1646cdd8cf38dcf73fa40ee1229980b78514",
+   "20170829": "4b726a7d0f4fd6724ef8dc4f7d25f0e8017660bcfbe97ead7350ca4eca7c969d",
+   "20170830": "ea91c500ab65f23c17d501cd506801e48f7155ec719bff135fd676ce3705cbcd",
+   "20170831": "71d3a10671720d2abb85ecb8266aaae01eabc4201a2c9e539b782a333a0a653e",
+   "20170901": "b2fba926dc11c6d2517a34e8e445efe04ea36ede261718e0355d7e8d0beed84c"
+  },
+  "training_git": {
+   "commit": "2fbe564388a80916429adf406cc98aec32d798b8",
+   "dirty": false
+  }
+ },
+ "seed": 0,
+ "config": {
+  "event": "hurricane-harvey",
+  "days": [
+   "20170825",
+   "20170826",
+   "20170827",
+   "20170828",
+   "20170829",
+   "20170830",
+   "20170831",
+   "20170901"
+  ],
+  "band": "1 (Observation, inches)",
+  "depth_rasters": {
+   "Brazos_upper": "Depth_Brazos_upper/brazos_lower_depth.tif",
+   "Brazos_lower": "Depth_Brazos_lower/brazos_lower_depth.tif",
+   "San_Jacinto": "Depth_San_Jacinto/sj_depth.tif",
+   "San_Bernard_upper": "Depth_SanBernard_upper/depth_sbup",
+   "San_Bernard_middle": "Depth_SanBernard_middle/depth_sbmid",
+   "San_Bernard_lower": "Depth_SanBernard_lower/depth_sblow"
+  },
+  "min_cells": 10,
+  "auc_edges": [
+   0.6,
+   0.7
+  ],
+  "spearman_edges": [
+   0.3,
+   0.5
+  ],
+  "bootstrap_replicates": 2000,
+  "bootstrap_seed": 0
+ },
+ "split_sizes": {
+  "buildings": 23014
+ },
+ "runtime_s": 227.62,
+ "torch_threads": null,
+ "git": {
+  "commit": "2fbe564388a80916429adf406cc98aec32d798b8",
+  "dirty": false
+ },
+ "written_at": "2026-11-11T11:51:20",
+ "python": "3.11.9"
+}
