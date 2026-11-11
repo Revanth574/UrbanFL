@@ -52,7 +52,7 @@ from src.fl.dp import DEFAULT_DELTA
 from src.fl.models import class_weights
 from src.fl.partition import LABELS, load_partition
 from src.fl.runner import run_fl
-from src.fl.utils import RESULTS_DIR, require_clean_tree, write_metrics
+from src.fl.utils import add_threads_arg, apply_threads, RESULTS_DIR, require_clean_tree, write_metrics
 
 EXPERIMENT_DIR = RESULTS_DIR / "silo1_dp"
 SEEDS = [0, 1, 2, 3, 4]
@@ -262,7 +262,7 @@ def main() -> None:
     ap.add_argument("--summarize", action="store_true")
     ap.add_argument("--calibrate-clip", action="store_true", help="set C_cal from the median client update norm")
     ap.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
-    ap.add_argument("--threads", type=int, default=None)
+    add_threads_arg(ap)
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--allow-dirty", action="store_true")
     args = ap.parse_args()
@@ -271,8 +271,7 @@ def main() -> None:
         return
     git = require_clean_tree(args.allow_dirty)
     if args.calibrate_clip:
-        if args.threads:
-            torch.set_num_threads(args.threads)
+        apply_threads(args.threads)
         calibrate_clip(args.device, git)
         return
     lr = fl_lr()

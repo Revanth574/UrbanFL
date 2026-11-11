@@ -1,5 +1,6 @@
 {
  "selection": "seed 0; local_only: client-val-size-weighted mean best val loss; centralized: best pooled val loss; no test data",
+ "recipe": "sgd",
  "grid": [
   0.01,
   0.03,
@@ -8,7 +9,7 @@
   1.0
  ],
  "training_git": {
-  "commit": "92f80ae11e55f24e2fc921fa05e9b2bd3ce345cb",
+  "commit": "4525717fd04e960caa75498e6b1a8e14766a7e46",
   "dirty": false
  },
  "local_only": {
@@ -19,7 +20,8 @@
    "0.1": 1.1896202454748592,
    "0.3": 1.2511269929953086,
    "1.0": 1.3938687631522857
-  }
+  },
+  "chosen_lr_at_grid_edge": false
  },
  "centralized": {
   "lr": 0.01,
@@ -29,6 +31,7 @@
    "0.1": 0.9032795429229736,
    "0.3": 0.9085443019866943,
    "1.0": 0.9545532464981079
-  }
+  },
+  "chosen_lr_at_grid_edge": true
  }
 }

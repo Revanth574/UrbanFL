@@ -43,7 +43,7 @@ from src.fl.seg_eval import SegEvaluator, pooled_f1, weighted_loss
 from src.fl.seg_eval import f1_from_counts
 from src.fl.seg_fl import BATCHNORM_POLICY, OPTIMIZER_STATE_POLICY, SegFLConfig, client_seed, run_seg_fedavg
 from src.fl.seg_train import TrainConfig, train
-from src.fl.utils import RESULTS_DIR, require_clean_tree, set_seed, write_metrics
+from src.fl.utils import add_threads_arg, apply_threads, RESULTS_DIR, require_clean_tree, set_seed, write_metrics
 from src.fl.xbd_data import XBDPairDataset
 
 EXPERIMENT_DIR = RESULTS_DIR / "silo2_loc"
@@ -443,7 +443,9 @@ def main() -> None:
     ap.add_argument("--rounds", type=int, default=None)
     ap.add_argument("--sweep-epochs", type=int, default=None)
     ap.add_argument("--ckpt-every", type=int, default=None)
+    add_threads_arg(ap)
     args = ap.parse_args()
+    apply_threads(args.threads)
     if args.summarize:
         summarize(args.seeds)
         return
