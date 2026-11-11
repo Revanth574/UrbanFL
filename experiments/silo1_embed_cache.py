@@ -30,6 +30,7 @@ import numpy as np
 import torch
 
 from src.fl.partition import REPO_ROOT, load_events
+from src.fl.utils import add_threads_arg, apply_threads
 
 MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 CACHE_DIR = REPO_ROOT / "data" / "cache"
@@ -113,7 +114,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     ap.add_argument("--force", action="store_true", help="re-encode even if a matching cache exists")
     ap.add_argument("--batch-size", type=int, default=64)
+    add_threads_arg(ap)
     args = ap.parse_args()
+    apply_threads(args.threads)
 
     df, _ = load_events()
     tweet_ids = df["tweet_id"].tolist()

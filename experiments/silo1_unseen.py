@@ -77,7 +77,7 @@ from src.fl.probs import predict_with_probs, save_probabilities
 from src.fl.models import MLPHead, class_weights_from_counts
 from src.fl.partition import LABEL_SHORT, LABELS, load_partition
 from src.fl.runner import ClientData, run_fl
-from src.fl.utils import (RESULTS_DIR, accuracy, d4_metrics, holm, macro_f1, per_class_report,  # noqa: F401 (holm)
+from src.fl.utils import (add_threads_arg, apply_threads, RESULTS_DIR, accuracy, d4_metrics, holm, macro_f1, per_class_report,  # noqa: F401 (holm)
                           require_clean_tree, write_metrics)
 
 EXPERIMENT_DIR = RESULTS_DIR / "silo1_unseen"
@@ -722,15 +722,14 @@ def main() -> None:
     ap.add_argument("--check-unchanged", default=None, metavar="METHOD:EVENT",
                     help="with --per-fold-lr: also rerun this unchanged fold on seed 0 (determinism check)")
     ap.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
-    ap.add_argument("--threads", type=int, default=None)
+    add_threads_arg(ap)
     ap.add_argument("--checkpoint-dir", default=None, help="default: URBANFL_CHECKPOINT_DIR / user config")
     ap.add_argument("--min-free-ram-gb", type=float, default=None)
     ap.add_argument("--stop-log", default=None, help="glob of log files to watch, e.g. campaign_*.log")
     ap.add_argument("--stop-pattern", default="CRASH")
     ap.add_argument("--allow-dirty", action="store_true")
     args = ap.parse_args()
-    if args.threads:
-        torch.set_num_threads(args.threads)
+    apply_threads(args.threads)
     if args.summarize:
         summarize(args.seeds)
         choice = SWEEP_DIR / "choice.json"

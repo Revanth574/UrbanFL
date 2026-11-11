@@ -46,7 +46,7 @@ from src.fl.algorithms import local_train
 from src.fl.models import MLPHead, class_weights_from_counts
 from src.fl.partition import LABELS, load_partition
 from src.fl.runner import ClientData, evaluate, run_fl
-from src.fl.utils import RESULTS_DIR, require_clean_tree, set_seed, write_metrics
+from src.fl.utils import add_threads_arg, apply_threads, RESULTS_DIR, require_clean_tree, set_seed, write_metrics
 
 EXPERIMENT_DIR = RESULTS_DIR / "silo1_fl"
 SWEEP_DIR = EXPERIMENT_DIR / "lr_sweep"
@@ -402,12 +402,11 @@ def main() -> None:
     ap.add_argument("--summarize", action="store_true")
     # The 100k-parameter head is kernel-launch bound on GPU: CPU measured ~3.4x faster per round (RTX 3050).
     ap.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
-    ap.add_argument("--threads", type=int, default=None, help="torch CPU threads per worker")
+    add_threads_arg(ap)
     ap.add_argument("--workers", type=int, default=1, help="parallel processes over (config, seed) jobs")
     ap.add_argument("--allow-dirty", action="store_true")
     args = ap.parse_args()
-    if args.threads:
-        torch.set_num_threads(args.threads)
+    apply_threads(args.threads)
 
     if args.summarize:
         summarize(args.seeds)

@@ -17,6 +17,32 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = REPO_ROOT / "results"
 
 
+# CPU float reductions, and so the last bits of every result, depend on the torch thread count (Silo 1 reruns,
+# 2026-11-09..11: originals reproduced only at their own 2 / 4 / 6 / 8). Every entry point therefore sets an explicit
+# count (default 4, never the machine default) and write_metrics records the count in force.
+DEFAULT_THREADS = 4
+
+
+def add_threads_arg(ap, help: str = "torch CPU threads (recorded in every metrics.json)") -> None:
+    ap.add_argument("--threads", type=int, default=DEFAULT_THREADS, help=f"{help}; default {DEFAULT_THREADS}")
+
+
+def apply_threads(n: int) -> int:
+    """Set the torch CPU thread count for this process; returns the count now in force."""
+    import torch
+    if n is None or n < 1:
+        raise ValueError(f"thread count must be a positive integer, got {n!r}")
+    torch.set_num_threads(int(n))
+    return torch.get_num_threads()
+
+
+def current_threads() -> int | None:
+    """torch CPU thread count of this process, or None if torch was never imported (nothing torch-based ran)."""
+    import sys
+    torch = sys.modules.get("torch")
+    return torch.get_num_threads() if torch is not None else None
+
+
 def set_seed(seed: int) -> None:
     """Seed python, numpy, torch (CPU + all CUDA devices) and make cuDNN deterministic."""
     random.seed(seed)
@@ -218,6 +244,7 @@ def write_metrics(path: Path | str, metrics: dict, *, seed: int, config: dict,
         "split_sizes": split_sizes,
         "runtime_s": round(runtime_s, 3),
         **({"timing": timing} if timing is not None else {}),
+        "torch_threads": current_threads(),
         "git": git_info(),
         "written_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "python": platform.python_version(),

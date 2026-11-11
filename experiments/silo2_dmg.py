@@ -60,7 +60,7 @@ from src.fl.partition_xbd import load_xbd_partition
 from src.fl.seg_eval import weighted_loss
 from src.fl.seg_fl import SegFLConfig, client_seed, run_seg_fedavg
 from src.fl.seg_train import TrainConfig, train
-from src.fl.utils import RESULTS_DIR, holm, require_clean_tree, set_seed, write_metrics
+from src.fl.utils import add_threads_arg, apply_threads, RESULTS_DIR, holm, require_clean_tree, set_seed, write_metrics
 from src.fl.xbd_data import DAMAGE_CLASSES, XBDPairDataset, damage_pixel_counts, has_classified_building
 
 EXPERIMENT_DIR = RESULTS_DIR / "silo2_dmg"
@@ -741,7 +741,9 @@ def main() -> None:
     ap.add_argument("--ablation", choices=["A1"], help="post-hoc A1: local-only with pooled class weights (seed 0)")
     ap.add_argument("--building-probs", action="store_true",
                     help="inference only: per-building class probabilities from the best models (--seeds)")
+    add_threads_arg(ap)
     args = ap.parse_args()
+    apply_threads(args.threads)
     if args.summarize:
         summarize(args.seeds)
         return

@@ -26,7 +26,7 @@ from src.fl.config import xbd_split_dir
 from src.fl.models import UNetResNet, bce_dice_loss
 from src.fl.partition_xbd import load_xbd_partition, pair_ids
 from src.fl.seg_train import TrainConfig, train
-from src.fl.utils import RESULTS_DIR, require_clean_tree, set_seed, write_metrics
+from src.fl.utils import add_threads_arg, apply_threads, RESULTS_DIR, require_clean_tree, set_seed, write_metrics
 from src.fl.xbd_data import XBDPairDataset
 
 EXPERIMENT_DIR = RESULTS_DIR / "silo2_feasibility"
@@ -83,7 +83,9 @@ def main() -> None:
     ap.add_argument("--checkpoint-every", type=int, default=200)
     ap.add_argument("--eval-images", type=int, default=40)
     ap.add_argument("--allow-dirty", action="store_true")
+    add_threads_arg(ap)
     args = ap.parse_args()
+    apply_threads(args.threads)
     git = require_clean_tree(args.allow_dirty)
     if not torch.cuda.is_available():
         raise SystemExit("feasibility is about the local GPU; CUDA is not available")

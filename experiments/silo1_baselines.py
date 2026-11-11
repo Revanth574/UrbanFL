@@ -41,7 +41,7 @@ from src.fl.probs import predict_with_probs, save_probabilities
 from src.fl.models import MLPHead, class_weights
 from src.fl.partition import LABEL_SHORT, LABELS, load_partition
 from src.fl.runner import ClientData, client_generator, evaluate, run_fl
-from src.fl.utils import (RESULTS_DIR, accuracy, d4_metrics, macro_f1, per_class_report, require_clean_tree,
+from src.fl.utils import (add_threads_arg, apply_threads, RESULTS_DIR, accuracy, d4_metrics, macro_f1, per_class_report, require_clean_tree,
                           set_seed, write_metrics)
 
 EXPERIMENT_DIR = RESULTS_DIR / "silo1_baselines"
@@ -296,11 +296,10 @@ def main() -> None:
     ap.add_argument("--metrics-only", action="store_true",
                     help="recompute metrics.json from saved predictions.json without retraining")
     ap.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
-    ap.add_argument("--threads", type=int, default=None)
+    add_threads_arg(ap)
     ap.add_argument("--allow-dirty", action="store_true")
     args = ap.parse_args()
-    if args.threads:
-        torch.set_num_threads(args.threads)
+    apply_threads(args.threads)
     git = require_clean_tree(args.allow_dirty)
 
     if args.lr_sweep:
