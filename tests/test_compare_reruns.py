@@ -15,7 +15,8 @@ def _run(root, rel, preds, metrics, extra=None):
 def test_statuses_agreement_and_deltas(tmp_path):
     ref, new = tmp_path / "ref", tmp_path / "new"
     _run(ref, "g/a_seed0", [0, 1, 2, 3], {"f1": 0.5})
-    _run(new, "g/a_seed0", [0, 1, 2, 3], {"f1": 0.5}, {"environment": {"embedding_cache": "e83f"}})
+    _run(new, "g/a_seed0", [0, 1, 2, 3], {"f1": 0.5},
+         {"config": {"environment": {"embedding_cache": {"sha256": "e83f"}}}})
     _run(ref, "g/b_seed0", [0, 1, 2, 3], {"f1": 0.5})
     _run(new, "g/b_seed0", [0, 1, 0, 3], {"f1": 0.4})
     _run(ref, "g/c_seed0", [0, 0, 0, 0], {"f1": 0.1})

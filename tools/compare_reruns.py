@@ -123,16 +123,22 @@ def agreement(old_bytes: bytes, new_bytes: bytes) -> dict:
     return {"n": n, "agree": same, "share": same / n if n else None, "unmatched": missing}
 
 
+def cache_sha(payload: dict) -> str | None:
+    """Embedding-cache SHA-256 a run recorded (config.environment, where the Silo 1 writers put it); None if none."""
+    env = (payload.get("config") or {}).get("environment") or payload.get("environment") or {}
+    return (env.get("embedding_cache") or {}).get("sha256")
+
+
 def compare_run(run_dir: Path, rel: str, read_ref) -> dict:
     new_m_bytes = (run_dir / "metrics.json").read_bytes()
     new_m = json.loads(new_m_bytes)
     ref_m_bytes = read_ref(f"{rel}/metrics.json")
-    rec = {"run": rel, "git": new_m.get("git"), "embedding_cache": (new_m.get("environment") or {}).get("embedding_cache")}
+    rec = {"run": rel, "git": new_m.get("git"), "embedding_cache": cache_sha(new_m)}
     if ref_m_bytes is None:
         return {**rec, "status": "new"}
     ref_m = json.loads(ref_m_bytes)
     rec["ref_git"] = ref_m.get("git")
-    rec["ref_embedding_cache"] = (ref_m.get("environment") or {}).get("embedding_cache")
+    rec["ref_embedding_cache"] = cache_sha(ref_m)
     if ref_m_bytes == new_m_bytes:
         return {**rec, "status": "not_rerun"}
     files = {}
