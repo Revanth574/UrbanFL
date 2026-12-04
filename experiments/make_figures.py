@@ -423,9 +423,60 @@ def fig_f() -> Path:
                 "reference (z = 0, ε = ∞).")
 
 
-def main() -> None:
+# ── (g) Silo 2: stage 1 and stage 2 per method ──────────────────────────────
+
+SILO2_SEEDS = [0, 1, 2]
+SILO2_METHODS = [("centralized", "Centralized", REF_SGD), ("local_only", "Local-only", REF_ADAMW),
+                 ("fedavg", "FedAvg", BLUE), ("fedavg_ft", "FedAvg + FT", AQUA)]
+
+
+def _silo2(group: str, method: str, key: str) -> list[float]:
+    """Per-seed values read straight from results/<group>/<method>_seed<k>/metrics.json (Silo 2 runs use no text
+    embeddings, so they are not registered for the embedding-cache check)."""
+    return [json.loads((RESULTS / group / f"{method}_seed{s}" / "metrics.json").read_text(encoding="utf-8"))
+            ["metrics"][key] for s in SILO2_SEEDS]
+
+
+def fig_g() -> Path:
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.0))
+    commits = set()
+    for ax, (group, key, title, ylabel) in zip(axes, (
+            ("silo2_loc", "test_pooled_loc_f1", "Stage 1: building localisation", "pooled test localisation F1"),
+            ("silo2_dmg", "test_xview2_score", "Stage 2: damage (official xView2 score)", "xView2 score"))):
+        for i, (m, label, colour) in enumerate(SILO2_METHODS):
+            vals = np.array(_silo2(group, m, key))
+            for s in SILO2_SEEDS:
+                d = json.loads((RESULTS / group / f"{m}_seed{s}" / "metrics.json").read_text(encoding="utf-8"))
+                commits.add(d["git"]["commit"][:7])
+            ax.bar(i, vals.mean(), color=colour, width=0.62, zorder=2)
+            ax.errorbar(i, vals.mean(), yerr=vals.std(ddof=1), color=INK, capsize=3, lw=0.9, zorder=3)
+            ax.scatter(np.full(len(vals), i) + np.linspace(-0.12, 0.12, len(vals)), vals, s=9, color=INK, zorder=4)
+            ax.text(i, vals.mean() + vals.std(ddof=1) + 0.012, f"{vals.mean():.3f}", ha="center", va="bottom",
+                    fontsize=7.5, color=INK)
+        ax.set_xticks(range(len(SILO2_METHODS)), [lbl for _, lbl, _ in SILO2_METHODS], fontsize=8)
+        ax.set_ylim(0, 1)
+        ax.set_title(title)
+        ax.set_ylabel(ylabel)
+        ax.grid(axis="x", visible=False)
+    fig.tight_layout()
+    return save(fig, "fig_g_silo2_stages.png",
+                f"source: results/silo2_loc|silo2_dmg/*_seed<k>/metrics.json · commit {', '.join(sorted(commits))}"
+                " · split seeds 0–2",
+                "Bars: mean over 3 split seeds; whiskers: std; dots: the individual seeds. Stage 2 uses each method's own "
+                "stage-1 model. 9 clients = 9 xBD disaster events.")
+
+
+ALL_FIGURES = (fig_a, fig_a2, fig_b, fig_c, fig_d, fig_e, fig_f, fig_g)
+
+
+def main(argv=None) -> None:
+    import argparse
+    ap = argparse.ArgumentParser(description="Paper figures from results/**/*.json only")
+    ap.add_argument("--only", nargs="+", default=None, help="figure letters to (re)draw, e.g. --only g")
+    a = ap.parse_args(argv)
+    chosen = [fn for fn in ALL_FIGURES if a.only is None or fn.__name__.removeprefix("fig_") in a.only]
     refused = []
-    for fn in (fig_a, fig_a2, fig_b, fig_c, fig_d, fig_e, fig_f):
+    for fn in chosen:
         _USED.clear()
         try:
             print("wrote", fn().relative_to(REPO))
