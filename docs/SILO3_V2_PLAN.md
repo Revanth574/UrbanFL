@@ -360,6 +360,86 @@ Recommendation rule (stated before the numbers):
 
 Ties are broken by the share of destroyed + major damage, since that drives planner demand.
 
+### Palu planner model: fixed 2026-12-05, before any comparison with xBD damage
+
+User decisions of 2026-12-05. Everything below was committed before the first end-to-end run.
+
+**Region**
+- **Buildings:** each split seed's TEST pairs only, the only buildings every Silo 2 method predicted out of sample.
+  Un-classified buildings and buildings without own pixels are dropped and counted.
+- **Proposed, not run:** the union of the test sets of seeds 0–2, with each building predicted by the seed in which
+  it was held out.
+
+**What each input sees**
+- **True demand:** generated from the TRUE damage of ALL region buildings, including those a method failed to detect.
+- **Imagery methods:** a method plans only for the buildings its stage 1 detected (≥ 50% of the building's pixels
+  localised). Undetected buildings count as undamaged in its demand and road beliefs.
+- **Hazard-only plan:** assumes the pre-event building inventory is known.
+
+**Casualties (primary)**
+- **Source:** Hazus 6.1 earthquake indoor casualty rates per damage state, building type URML (closest to confined
+  masonry with unreinforced clay brick; assumption).
+- **Ambulance demand:** severities 2 + 3. Complete damage mixes in the 15% collapse share. xBD → Hazus mapping:
+  minor → slight, major → extensive, destroyed → complete.
+- **Label:** "damage-state proxy; Palu 2018 was earthquake + tsunami + liquefaction".
+- **Hazus Tsunami method (Hazus 6.1 Tsunami Technical Manual, Sect. 6.3):** keyed on evacuation timing (pedestrian
+  travel time to safety, arrival and warning times, community preparedness) and on block population in the
+  inundation zone. The injury/fatality split uses a 2 m depth criterion. It does not use building damage states, so
+  our inputs cannot drive it, and it is **not** added as a variant.
+
+**Occupancy**
+- **Source:** GHS-POP R2023A, E2020 for Palu, allocated to xBD buildings by footprint area within each grid cell.
+- **Cross-check, not calibration:** BPS Kota Palu Dalam Angka 2019 (2018 population projection).
+- **Variant:** kecamatan persons per household × 1 household per building, in the sensitivity analysis.
+- **Limitation to verify:** residential population misses people at the coast at about 18:02 local time on
+  28 Sep 2018.
+
+**Hazard-only prior: rule fixed before any comparison**
+- **Inputs:** NOAA NCEI runup records of the event and the OSM coastline (today's map). d is the building's distance
+  to the nearest coastline.
+- **Height:** H = inverse-distance-weighted (power 1) runup height over the 3 nearest records with a height within
+  5 km; 0 if there is none.
+- **Inundation distance:** L = the same IDW of the recorded horizontal inundation distance. Where no record within
+  5 km has one, L = the median of all recorded inundation distances of the event (a data constant).
+- **Option A (primary):** depth = H × max(0, 1 − d / (f·L)).
+- **Option B (robustness variant):** depth = H if d ≤ f·L, else 0.
+- **f:** the inundation-distance factor, 1.0, in the ×0.5 / ×2 grid.
+- **Reporting:** the prior's AUC against true major + destroyed damage is reported, and **never used to tune
+  anything**.
+
+**Fragility: choice made before any comparison**
+
+| | Mas et al. 2020, field survey (FS) | Lahcene et al. 2021 |
+|---|---|---|
+| Damage data | Field survey (Paulik et al. 2019) | Same survey database |
+| n | 307 | 124 (fit subset) |
+| Depth | Interpolated surface from surveyed flow-depth points | Simulated (TUNAMI two-layer) |
+| Curve | One "damaged" class (complete + unrepairable partial) | Three ordinal states, logit GLM in ln(depth) |
+| Parameters | Stated in the text (mean 0.318, sd 0.748 of ln depth; log-normal, confirmed by the stated 0.69 at 2 m) | Stated in the text (Table E2) |
+
+- **Primary: Lahcene, simulated-depth coefficients.** The demand model needs the full damage-state distribution: the
+  Hazus rates for extensive and complete damage differ by a factor of about 27, and Mas's single class would need an
+  extra split assumption.
+- **Variant: Mas FS.** Its "damaged" class maps to xBD major + destroyed (labelled mapping), split by the Lahcene
+  ratio P(≥ ds3) / P(≥ ds2) at the same depth.
+- **Mas et al. built their depth surface by interpolating survey points,** the same idea as Option A.
+- **Their satellite-based curves show damage at zero depth,** i.e. earthquake and liquefaction damage that a
+  tsunami-only prior cannot capture by construction.
+- **Proposed, not downloaded:** an open DEM for depth = runup height − ground elevation, e.g. Copernicus GLO-30 (30 m;
+  free under the Copernicus DEM licence with attribution, terms to be verified before download), or NASADEM / SRTM
+  (public domain) as the fallback.
+
+**Network and facilities**
+- **Roads:** the OSM drive network refetched over the hull of buildings + hospitals + 2 km (today's map, not
+  2018's). Facilities and zones are snapped to the largest strongly connected component; unreachable pairs and
+  facilities more than 500 m from the graph are reported.
+- **Hospitals:** OSM, cleaned by the stated rule; the BPS Table 4.2.4 comparison is in
+  `results/silo3_plan/occupancy_check`.
+- **Ambulance bases:** at the hospitals (assumption: OSM has no fire or ambulance stations in Palu).
+
+**Conclusion rule:** a comparison (e.g. "method A has lower regret than B") is reported only if its sign holds at the
+default and at both ends of every assumption, and in the occupancy, Option B and Mas variants.
+
 ## 6. Next steps (when free commit memory > 3 GB; no planner code before approval)
 
 1. Write and commit `experiments/silo3_feasibility.py`, which records for both regions:

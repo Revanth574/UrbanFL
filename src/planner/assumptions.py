@@ -18,12 +18,13 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, fields, replace
 
 DAMAGE_STATES = ("no-damage", "minor-damage", "major-damage", "destroyed")
-ACCESSED = "2026-11-09"
+ACCESSED = "2026-11-09 / 2026-12-05"
 
 
 @dataclass(frozen=True)
 class Assumptions:
-    occupants_per_building: float = 2.73         # people per building (all buildings treated as residential)
+    occupancy_factor: float = 1.0                # multiplies the GHS-POP occupants allocated to buildings
+    casualty_rate_factor: float = 1.0            # multiplies the Hazus ambulance-demand rates (Palu)
     p_assist: tuple = (0.0, 0.02, 0.2, 0.6)      # hurricane: P(occupant needs assistance | damage state)
     bed_fraction: float = 0.1                    # available beds = bed_fraction x HIFLD BEDS
     beds_default: int = 50                       # hospitals without a BEDS field (OSM-only regions, e.g. Palu)
@@ -32,17 +33,39 @@ class Assumptions:
     handover_min: float = 28.9                   # minutes at hospital (offload) before the ambulance is free again
     speed_factor: float = 1.0                    # multiplies the OSM free-flow edge speeds
     impair_factor: float = 3.0                   # travel-time multiplier on edges next to damaged buildings
+    impair_radius_m: float = 50.0                # building within this distance of an edge probe can slow the edge
+    closure_radius_m: float = 20.0               # destroyed building within this distance closes the edge (debris)
+    zone_cell_m: float = 500.0                   # square planning-zone size
+    inundation_distance_factor: float = 1.0      # hazard-only prior: multiplies the inundation distance L
 
 
 SOURCES = {
-    "occupants_per_building": {
-        "status": "reported",
-        "source": "US Census Bureau QuickFacts, Harris County, Texas: persons per household, 2019-2023 (ACS 5-year) "
-                  "= 2.73. https://www.census.gov/quickfacts/harriscountytexas",
-        "note": "Persons per household (Census), used as an approximation of occupants per building; underestimates "
-                "multi-unit buildings. Seen in a search result; census.gov refused automated access on the access "
-                "date (re-check in a browser). Part of the Harvey footprint is in Fort Bend County (not yet "
-                "checked). Palu: no figure yet."},
+    "occupancy_factor": {
+        "status": "sourced",
+        "source": "GHS-POP R2023A (JRC, CC BY 4.0), residential population, epoch nearest the event (Palu E2020, "
+                  "Harvey E2015), allocated to xBD buildings by footprint area within each 3-arc-second cell "
+                  "(src/planner/occupancy.py). The factor itself (1.0) only scales it for the sensitivity grid.",
+        "note": "Cross-check, never calibration: Palu GHS-POP total vs BPS 2018 projection "
+                "(results/silo3_plan/occupancy_check). Household-size variant (persons per household x 1 household "
+                "per building: BPS kecamatan for Palu, Census for Harvey) is a separate sensitivity run. Residential "
+                "population misses people away from home at the event time."},
+    "casualty_rate_factor": {
+        "status": "sourced",
+        "source": "FEMA Hazus 6.1 Earthquake Technical Manual, Tables 12-3..12-8 (data/planner/"
+                  "hazus_eq_indoor_casualty_rates.csv, extracted by tools/extract_planner_tables.py): severity 2 + 3 "
+                  "rates, building type URML.",
+        "note": "Damage-state proxy: Palu 2018 was earthquake + tsunami + liquefaction. URML is the closest Hazus "
+                "type to confined masonry with unreinforced clay brick (assumption). xBD -> Hazus state mapping: "
+                "minor -> slight, major -> extensive, destroyed -> complete (assumption). The Hazus tsunami casualty "
+                "method is keyed on evacuation timing and inundation, not damage states, so it cannot be driven by "
+                "these inputs."},
+    "impair_radius_m": {"status": "assumption", "source": None, "note": "Road slowed by debris near major/destroyed."},
+    "closure_radius_m": {"status": "assumption", "source": None, "note": "Road closed by debris near destroyed."},
+    "zone_cell_m": {"status": "assumption", "source": None, "note": "Planning-zone grid size."},
+    "inundation_distance_factor": {
+        "status": "assumption", "source": None,
+        "note": "Hazard-only prior only: scales the inundation distance from the runup records (rule fixed before "
+                "any comparison with damage; docs/SILO3_V2_PLAN.md)."},
     "p_assist": {
         "status": "assumption",
         "source": None,

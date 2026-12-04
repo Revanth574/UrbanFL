@@ -28,6 +28,14 @@ def test_sensitivity_grid_scales_one_parameter_at_a_time():
     assert rec["on_scene_min"]["value"] == 15.5 and rec["on_scene_min"]["status"] == "sourced"
 
 
+def test_hazus_ambulance_rates_from_the_extracted_table():
+    from src.planner.demand import hazus_rates
+    r = hazus_rates("URML")
+    # severities 2 + 3 (% -> fraction): slight 0; extensive 0.2 + 0.002; complete = 15% collapse x (20 + 5)
+    # + 85% x (2 + 0.02)  (Hazus 6.1 Tables 12-3..12-8)
+    np.testing.assert_allclose(r, [0.0, 0.0, 0.00202, 0.15 * 0.25 + 0.85 * 0.0202])
+
+
 def test_expected_demand_and_oracle_one_hot():
     probs = np.array([[1, 0, 0, 0], [0, 0, 0.5, 0.5], [0, 0, 0, 1.0]])
     rate = (0.0, 0.1, 0.2, 0.6)

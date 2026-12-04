@@ -11,9 +11,35 @@ scenario generation only, seeded and labelled "simulated" wherever it is reporte
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 
 from src.planner.assumptions import DAMAGE_STATES
+
+
+HAZUS_CSV = Path(__file__).resolve().parents[2] / "data" / "planner" / "hazus_eq_indoor_casualty_rates.csv"
+# xBD state -> Hazus structural damage state (assumption, labelled; docs/SILO3_V2_PLAN.md section 3.4)
+XBD_TO_HAZUS = {"no-damage": None, "minor-damage": "slight", "major-damage": "extensive", "destroyed": "complete"}
+AMBULANCE_SEVERITIES = (2, 3)      # Hazus severity 2 (hospital care) and 3 (life-threatening); 1 = paraprofessional
+                                   # aid, 4 = killed: neither needs ambulance transport to hospital
+
+
+def hazus_rates(building_type: str = "URML", path: Path = HAZUS_CSV) -> np.ndarray:
+    """(4,) ambulance-demand rate per occupant for xBD states (no, minor, major, destroyed) from the Hazus 6.1
+    earthquake indoor casualty rates: sum of severities 2 and 3; complete damage = collapse share x the collapse rates
+    + (1 - collapse share) x the no-collapse rates. A DAMAGE-STATE PROXY for Palu 2018 (earthquake + tsunami +
+    liquefaction), labelled as such."""
+    import csv
+    with open(path, encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(line for line in f if not line.startswith("#"))
+                if r["building_type"] == building_type]
+    by = {r["damage_state"]: r for r in rows}
+    sev = lambda r: sum(float(r[f"severity{k}_pct"]) for k in AMBULANCE_SEVERITIES) / 100.0   # noqa: E731
+    share = float(by["complete_collapse"]["collapse_share_pct"]) / 100.0
+    complete = share * sev(by["complete_collapse"]) + (1 - share) * sev(by["complete_no_collapse"])
+    level = {"slight": sev(by["slight"]), "extensive": sev(by["extensive"]), "complete": complete}
+    return np.array([0.0 if XBD_TO_HAZUS[s] is None else level[XBD_TO_HAZUS[s]] for s in DAMAGE_STATES])
 
 
 def one_hot(states: np.ndarray) -> np.ndarray:
