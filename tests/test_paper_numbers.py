@@ -23,9 +23,25 @@ def test_numbers_come_from_the_tag_and_sources_have_values():
     P.silo1(n)
     P.silo2(n)
     assert all(n.sources[k].startswith("results/") for k in n.values)
+    P.statistics(n)
+    assert all(n.sources[k].startswith(("results/", "experiments/paper_numbers.py")) for k in n.values)
     for p in P.SRC.glob("*.md"):                                    # every committed source renders
         keys = set(P.PLACEHOLDER.findall(p.read_text(encoding="utf-8")))
         assert keys <= set(n.values), (p.name, sorted(keys - set(n.values)))
+
+
+def test_comparisons_holm_and_the_heldout_row_recomputed_from_runs():
+    rows = P.comparisons(P.Numbers("freeze-silo12"))
+    for fam in {r["family"] for r in rows}:
+        fr = sorted((r for r in rows if r["family"] == fam), key=lambda r: r["p_raw"])
+        assert all(r["p_raw"] <= r["p_holm_family"] <= r["p_holm_all"] <= 1 for r in fr)
+        assert [r["p_holm_family"] for r in fr] == sorted(r["p_holm_family"] for r in fr)     # step-down monotone
+    held = {r["comparison"]: r for r in rows if r["family"] == "S2 localisation: held-out event F1"}
+    assert len(held) == 6 and "18 images" in held["fedavg_minus_local_only"]["note"]
+    assert held["fedavg_minus_local_only"]["mean"] == pytest.approx(0.7410181873457825 - 0.4546397961853401)
+    # the stored Silo 1 Holm values agree with the recomputation
+    s1 = {r["comparison"]: r for r in rows if r["family"] == "S1 unseen events (shared lr): pooled macro-F1 over seeds"}
+    assert s1["fedavg_E1_minus_local_only"]["p_holm_family"] == pytest.approx(5.100097011120042e-06)
 
 
 def test_formatting():

@@ -284,6 +284,119 @@ def silo2(n: Numbers) -> None:
         n.put(f"s2.d1.{m}.val_hm_after", f3(d1[m]["offset_fit"]["val_harmonic_after"]), src)
 
 
+# ── Every comparison in both drafts: raw and Holm p ─────────────────────────
+
+S2_METHODS = ("centralized", "local_only", "fedavg", "fedavg_ft")
+S2_PAIRS = ("fedavg_minus_local_only", "fedavg_minus_centralized", "centralized_minus_local_only",
+            "fedavg_ft_minus_fedavg", "fedavg_ft_minus_local_only", "fedavg_ft_minus_centralized")
+
+
+def _paired_from_runs(n: Numbers, per_seed: dict[str, list[float]], pairs, src: str) -> dict:
+    """Paired t over seeds from per-run values (used where no summary stores the test)."""
+    from scipy.stats import ttest_rel
+    out = {}
+    for k in pairs:
+        a, b = k.split("_minus_")
+        d = [x - y for x, y in zip(per_seed[a], per_seed[b])]
+        out[k] = {"mean": sum(d) / len(d), "n": len(d), "p": float(ttest_rel(per_seed[a], per_seed[b]).pvalue)}
+    return out
+
+
+def comparisons(n: Numbers) -> list[dict]:
+    """One row per inferential comparison: family, comparison, unit, n, mean difference, raw p, Holm p within the
+    family. Families are the tables of the drafts. Raw p comes from the summary JSON where one is stored; Holm is
+    always recomputed here."""
+    fams: list[tuple[str, str, str, dict, str]] = []          # (family, unit, test, {name: {mean, n, p}}, source)
+
+    src = "results/silo1_fl/summary.json"
+    pd = n.load(src)["paired_delta_fedavg_E1_vs"]
+    fams.append(("S1 seen events: FedAvg E = 1 vs baselines", "seed", "paired t",
+                 {f"fedavg_E1_minus_{r}": {"mean": pd[r]["mean"], "n": pd[r]["n"], "p": pd[r]["p_paired_t"]}
+                  for r in ("local_only", "centralized", "local_only_adamw", "centralized_adamw")}, src))
+    for src, tag in (("results/silo1_unseen/summary.json", "shared lr"),
+                     ("results/silo1_unseen/summary_per_fold_lr.json", "per-fold lr")):
+        pt = n.load(src)["paired_tests"]
+        o = pt["over_seeds_pooled_macro_f1"]
+        fams.append((f"S1 unseen events ({tag}): pooled macro-F1 over seeds", "seed", "paired t",
+                     {k: {"mean": v["mean"], "n": v["n"], "p": v["p_paired_t"]} for k, v in o.items()}, src))
+        e = pt["over_events_seed_mean_d4_macro_f1"]
+        fams.append((f"S1 unseen events ({tag}): D4 macro-F1 over held-out events", "event", "Wilcoxon exact",
+                     {k: {"mean": v["mean"], "n": v["n"], "p": v["p_wilcoxon_exact"],
+                          "note": f"{v['wins']}/{v['losses']} wins/losses"} for k, v in e.items()}, src))
+
+    src = "results/silo2_loc/summary.json"
+    loc = n.load(src)
+    fams.append(("S2 localisation: pooled test F1", "seed", "paired t",
+                 {k: {"mean": loc["paired"][k]["mean"], "n": loc["paired"][k]["n"], "p": loc["paired"][k]["p_paired_t"]}
+                  for k in S2_PAIRS}, src))
+    fams.append(("S2 localisation: pooled test F1 excl. socal-fire (sensitivity)", "seed", "paired t",
+                 {k: {"mean": loc["paired"][k + "_excl_socal_fire"]["mean"], "n": loc["paired"][k + "_excl_socal_fire"]["n"],
+                      "p": loc["paired"][k + "_excl_socal_fire"]["p_paired_t"]} for k in S2_PAIRS}, src))
+    per_seed = {m: [n.load(f"results/silo2_loc/{m}_seed{s}/metrics.json")["metrics"]["heldout_loc_f1"]
+                    for s in loc["seeds"]] for m in S2_METHODS}
+    events = sorted(n.load(f"results/silo2_loc/fedavg_seed{loc['seeds'][0]}/metrics.json")["metrics"]["heldout"])
+    n_img = n.load(f"results/silo2_loc/fedavg_seed{loc['seeds'][0]}/metrics.json")["metrics"]["heldout"][events[0]]["n_images"]
+    held = _paired_from_runs(n, per_seed, S2_PAIRS, "results/silo2_loc/<method>_seed<s>/metrics.json")
+    for v in held.values():
+        v["note"] = (f"one held-out event ({', '.join(events)}, {n_img} images); p reflects seed variation only; "
+                     "local-only = mean of the 9 client models")
+    fams.append(("S2 localisation: held-out event F1", "seed", "paired t", held,
+                 "results/silo2_loc/<method>_seed<s>/metrics.json"))
+    src = "results/silo2_dmg/summary.json"
+    dm = n.load(src)["paired"]
+    dmg_pairs = [k if k in dm else "local_only_minus_centralized" for k in S2_PAIRS]
+    fams.append(("S2 damage: xView2 score", "seed", "paired t",
+                 {k: {"mean": dm[k]["mean"], "n": dm[k]["n"], "p": dm[k]["p_paired_t"]} for k in dmg_pairs}, src))
+
+    rows = []
+    for fam, unit, test, cmp, src in fams:
+        adj = holm({k: v["p"] for k, v in cmp.items()})
+        for k, v in cmp.items():
+            rows.append({"family": fam, "comparison": k, "unit": unit, "test": test, "n": v["n"], "mean": v["mean"],
+                         "p_raw": v["p"], "p_holm_family": adj[k], "note": v.get("note", ""), "source": src})
+    g = holm({i: r["p_raw"] for i, r in enumerate(rows)})
+    for i, r in enumerate(rows):
+        r["p_holm_all"] = g[i]
+    return rows
+
+
+DESCRIPTIVE_ONLY = [
+    ("Per-event results (S1 per-event D4 F1, S2 per-event localisation and damage F1, 'clear' event counts)",
+     "one value per event, no test; events differ in size and label mix"),
+    ("Single-seed checks: S2 sensitivity S1/S2, ablation A1, diagnostic D1 (offsets), seed-0 references",
+     "seed 0 only; no variance estimate"),
+    ("S1 client-level DP table (ε, macro-F1 per configuration)", "privacy-utility curve; no test between configurations"),
+    ("S1 precision@k and lift (actionable, donation, per class)", "ranking diagnostics; no test"),
+    ("S1 operator metrics (triage recall/precision, 'missing' recall)", "derived from the same predictions; no test"),
+    ("S1 communication cost, FT clients fine-tuned, rerun-check counts, S2 lr edge check", "bookkeeping; not inferential"),
+    ("S2 held-out event localisation (FedAvg vs local-only and the rest)",
+     "a test is computed above at the user's request, but the unit is one event (18 images): p is over seeds only "
+     "and says nothing about other events. Report as descriptive."),
+]
+
+
+def statistics(n: Numbers) -> None:
+    rows = comparisons(n)
+    nice = lambda k: (k.replace("_minus_", " − ").replace("fedavg_E1", "FedAvg E=1").replace("fedavg_ft", "FedAvg+FT")
+                      .replace("fedavg", "FedAvg").replace("local_only_adamw", "local-only (AdamW)")
+                      .replace("centralized_adamw", "centralized (AdamW)").replace("local_only", "local-only"))
+    sig = lambda p: "yes" if p < 0.05 else "no"
+    body = [[r["family"], nice(r["comparison"]), r["test"], f"{r['n']} {r['unit']}s", signed(r["mean"]), pval(r["p_raw"]),
+             pval(r["p_holm_family"]), sig(r["p_holm_family"]), pval(r["p_holm_all"]), sig(r["p_holm_all"]), r["note"]]
+            for r in rows]
+    srcs = ", ".join(sorted({r["source"] for r in rows}))
+    n.put("stats.n_comparisons", str(len(rows)), srcs)
+    n.put("stats.n_families", str(len({r["family"] for r in rows})), srcs)
+    n.put("table.stats_holm", table(["Family", "Comparison", "Test", "n", "Mean diff.", "p (raw)", "p (Holm, family)",
+                                     "< 0.05", "p (Holm, all rows)", "< 0.05", "Note"], body), srcs)
+    n.put("stats.raw_sig_lost_family", str(sum(r["p_raw"] < 0.05 <= r["p_holm_family"] for r in rows)), srcs)
+    n.put("stats.raw_sig_lost_all", str(sum(r["p_raw"] < 0.05 <= r["p_holm_all"] for r in rows)), srcs)
+    lost = [f"{r['family']}: {nice(r['comparison'])}" for r in rows if r["p_raw"] < 0.05 <= r["p_holm_family"]]
+    n.put("stats.lost_family_list", "; ".join(lost) if lost else "none", srcs)
+    n.put("table.stats_descriptive", table(["Claim", "Why descriptive only"], [list(x) for x in DESCRIPTIVE_ONLY]),
+          "experiments/paper_numbers.py (DESCRIPTIVE_ONLY)")
+
+
 def render(values: dict, src_dir: Path = SRC, out_dir: Path = OUT) -> list[Path]:
     written = []
     for p in sorted(src_dir.glob("*.md")):
@@ -308,6 +421,7 @@ def main(argv=None) -> int:
     n = Numbers(a.ref)
     silo1(n)
     silo2(n)
+    statistics(n)
     commit = subprocess.run(["git", "-C", str(REPO), "rev-parse", f"{a.ref}^{{commit}}"], capture_output=True,
                             text=True, check=True).stdout.strip()
     OUT.mkdir(parents=True, exist_ok=True)
