@@ -105,6 +105,22 @@ def test_regret_is_zero_for_the_oracle_and_paired():
     assert res["wrong"]["priority"]["equity_per_draw"][0]["share_demand_zones_visited"] == 0.0
 
 
+def test_plans_use_believed_roads_but_execute_on_true_roads():
+    lay = Layout(2, 1, 1)
+    pos = np.array([5.0, 6.0, 0.0, 0.0])
+    tt = np.abs(pos[:, None] - pos[None, :])
+    believed = tt.copy()
+    believed[:, 0] = believed[0, :] = np.inf                   # believes zone 0 is cut off
+    draws = [np.array([1, 1])]
+    res = evaluate_plans({"oracle": np.array([1.0, 1.0]), "m": np.array([1.0, 1.0])}, draws, tt, lay,
+                         beds=np.array([5]), fleet_size=1, on_scene_min=10, handover_min=15, rules=("priority",),
+                         tt_plan={"m": believed, "oracle": believed})
+    assert res["oracle"]["priority"]["n_visits"] == 2           # the oracle ignores any believed matrix
+    assert res["m"]["priority"]["n_visits"] == 1                 # zone 0 never planned: believed unreachable
+    assert res["m"]["priority"]["per_draw"][0]["untreated_72h"] == 1
+    assert res["m"]["priority"]["regret_per_draw"][0]["untreated_72h"] == 1
+
+
 def test_zone_priority_properties():
     rem = np.array([1.0, 3.0, 3.0, 0.0, 5.0, 5.0])
     acc = np.array([10.0, 10.0, 40.0, 1.0, np.inf, np.nan])

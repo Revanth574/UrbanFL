@@ -18,14 +18,18 @@ EQUITY_KEYS = ("zones_with_demand", "max_first_visit_min", "demand_zones_unvisit
 
 def evaluate_plans(expected_by_input: dict[str, np.ndarray], patient_draws: list[np.ndarray], tt: np.ndarray,
                    lay: Layout, beds: np.ndarray, fleet_size: int, on_scene_min: float,
-                   handover_min: float, rules=("priority", "nearest", "random"), seed: int = 0) -> dict:
+                   handover_min: float, rules=("priority", "nearest", "random"), seed: int = 0,
+                   tt_plan: dict[str, np.ndarray] | None = None) -> dict:
     """{input: {rule: {"per_draw": [outcomes], "regret_per_draw": [...]}}}. expected_by_input must contain "oracle"
-    (expected demand per zone from the true damage states); its "priority" plan is the reference."""
+    (expected demand per zone from the true damage states); its "priority" plan is the reference.
+    tt = TRUE travel times (execution). tt_plan[input] = the travel times that input BELIEVES (its own damage on the
+    roads), used only to build its plan; missing -> the true ones (the oracle always plans on the truth)."""
     if "oracle" not in expected_by_input:
         raise ValueError("expected_by_input needs an 'oracle' entry")
-    acc = access_times(tt, lay)
+    tt_plan = tt_plan or {}
     res = {}
     for name, exp in expected_by_input.items():
+        acc = access_times(tt_plan.get(name, tt) if name != "oracle" else tt, lay)
         res[name] = {}
         for rule in rules:
             order = plan_visits(exp, acc, rule, seed, on_scene_min)
