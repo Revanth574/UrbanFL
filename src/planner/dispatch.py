@@ -166,7 +166,11 @@ def outcomes(run: dict, horizons_h=(24, 72)) -> dict:
     for h in horizons_h:
         within = t[t <= h * 60]
         out[f"untreated_{h}h"] = int(run["n_patients"] - len(within))
+        # over treated patients only: treating fewer patients can LOWER it (survivor bias), so it is not a primary
+        # regret outcome; the restricted mean below counts every untreated patient at the horizon
         out[f"mean_ttt_{h}h_min"] = float(within.mean()) if len(within) else None
+        n = run["n_patients"]
+        out[f"mean_ttt_all_{h}h_min"] = (float(within.sum() + (n - len(within)) * h * 60) / n) if n else None
         out[f"p90_ttt_{h}h_min"] = float(np.percentile(within, 90)) if len(within) else None
         out.update(equity(run, h))
     out.update(equity(run))

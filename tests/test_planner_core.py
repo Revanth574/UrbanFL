@@ -99,6 +99,12 @@ def test_execute_times_wasted_trips_and_beds():
     assert len(full["treatment_min"]) == 1 and full["no_bed"] == 1
     o = outcomes(run, horizons_h=(1, 24))
     assert o["untreated_1h"] == 1 and o["untreated_24h"] == 0 and o["mean_ttt_24h_min"] == pytest.approx(52.5)
+    # restricted mean: the patient treated at 85 min is untreated at 1 h and counted at 60 min
+    assert o["mean_ttt_all_1h_min"] == pytest.approx((20 + 60) / 2) and o["mean_ttt_all_24h_min"] == pytest.approx(52.5)
+    # survivor bias of the treated-only mean: treating fewer patients lowers it, the restricted mean does not
+    few = execute([1], patients, tt, lay, beds=np.array([5]), fleet_size=1, on_scene_min=10, handover_min=15)
+    of = outcomes(few, horizons_h=(24,))
+    assert of["mean_ttt_24h_min"] < o["mean_ttt_24h_min"] and of["mean_ttt_all_24h_min"] > o["mean_ttt_all_24h_min"]
 
 
 def test_regret_is_zero_for_the_oracle_and_paired():

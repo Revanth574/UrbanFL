@@ -10,7 +10,8 @@ import numpy as np
 
 from src.planner.dispatch import Layout, access_times, execute, outcomes, plan_visits
 
-REGRET_KEYS = ("untreated_24h", "untreated_72h", "mean_ttt_24h_min", "mean_ttt_72h_min")
+REGRET_KEYS = ("untreated_24h", "untreated_72h", "mean_ttt_all_24h_min", "mean_ttt_all_72h_min",
+               "mean_ttt_24h_min", "mean_ttt_72h_min")   # the last two: over treated patients only (survivor bias)
 # Reported next to regret for every plan (per draw), not differenced: the ratio rule's starvation trade-off.
 EQUITY_KEYS = ("zones_with_demand", "max_first_visit_min", "demand_zones_unvisited", "share_demand_zones_visited",
                "max_first_visit_min_72h", "share_demand_zones_visited_72h")

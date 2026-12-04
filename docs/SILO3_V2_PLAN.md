@@ -440,6 +440,15 @@ User decisions of 2026-12-05. Everything below was committed before the first en
 **Conclusion rule:** a comparison (e.g. "method A has lower regret than B") is reported only if its sign holds at the
 default and at both ends of every assumption, and in the occupancy, Option B and Mas variants.
 
+**Primary outcomes (2026-12-05, set after a single-seed smoke run, before the end-to-end run):**
+- untreated patients at 24 h and 72 h;
+- the mean time to treatment over ALL patients, with every untreated patient counted at the horizon (restricted
+  mean).
+
+The mean over treated patients only is still reported, but it is not primary: in the smoke run, a plan that treated
+far fewer patients showed a lower treated-only mean (survivor bias). The smoke run looked at outcomes, not at any
+comparison between methods.
+
 ## 6. Next steps (when free commit memory > 3 GB; no planner code before approval)
 
 1. Write and commit `experiments/silo3_feasibility.py`, which records for both regions:
