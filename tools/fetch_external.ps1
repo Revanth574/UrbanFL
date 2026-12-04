@@ -23,6 +23,8 @@ $items = @(
   @{ source = "crisisnlp"; file = "MANUAL"; url = "https://crisisnlp.qcri.org (CrisisNLP CrowdFlower v2; Imran, Mitra, Castillo, LREC 2016)"; licence = "QCRI CrisisNLP terms of use (Terms of use.txt in the dataset): research on humanitarian computing only; 'You will keep the contents of these dataset(s) confidential (you can always share the tweet-ids)'; delete on request or at the end of the research; cite the paper. Tracked in the repo until 2026-11-08, then moved here byte-identical (verified against the committed git blobs); the repo keeps tweet IDs and labels only (data/crisisnlp_ids/)."; manual = $true },
   @{ source = "hifld"; file = "MANUAL"; url = "https://doi.org/10.3886/E239108V1"; licence = "HIFLD Open Hospitals (ORNL / DHS), snapshot 2024-06-30, archived on DataLumos/ICPSR 2025-10-22 (HIFLD Open deactivated 2025-08-26); U.S. Government data. Download needs an ICPSR sign-in: manual download, then re-run this script"; manual = $true },
   @{ source = "usgs_harvey_inundation"; file = "MANUAL"; accessed = "2026-11-09"; url = "https://doi.org/10.5066/F7VH5N3N (ScienceBase items Brazos 5aa02374e4b0b1c392e68400, San Bernard 5aa023c4e4b0b1c392e68705, San Jacinto 5aa023ebe4b0b1c392e6881b)"; licence = "$PD; USGS data release 'Data Used to Characterize Peak Streamflows and Flood Inundation Resulting from Hurricane Harvey ... August-September 2017' (2018). Downloaded by hand: sciencebase.gov blocks automated access (Cloudflare check). Zips extracted by the user; the zip archives themselves were not kept"; manual = $true },
+  @{ source = "mas2020"; file = "MANUAL"; accessed = "2026-12-05"; url = "https://doi.org/10.1007/s00024-020-02501-4 (Mas et al. 2020, Pure Appl. Geophys. 177, 2437-2455)"; licence = "CC BY 4.0 (open access, stated in the article). Placed by the user (Springer blocks automated download)"; manual = $true },
+  @{ source = "bps_palu"; file = "MANUAL"; accessed = "2026-12-05"; url = "https://palukota.bps.go.id (BPS Kota Palu, Kota Palu Dalam Angka 2019, catalog 1102001.7271, publication 7271.1903)"; licence = "BPS terms printed in the publication: announcing, distributing, communicating or copying part or all of it for commercial purposes without written permission from BPS-Statistics Indonesia is prohibited. Used for non-commercial research, cited. PDF placed by the user (the BPS site refuses automated access); the CSVs are extracted from it by tools/extract_planner_tables.py"; manual = $true },
   @{ source = "planner_sources"; file = "MANUAL"; accessed = "2026-11-09"; url = "https://houstontx.gov/fire/about/firestations.html"; licence = "City of Houston web page, snapshot kept only to make the ambulance-per-station count reproducible (src/planner/assumptions.py); not redistributed"; manual = $true }
 )
 # HumAID, QCRI's own per-event Hugging Face copy, pinned to one commit (public, not gated). Card licence: header
@@ -45,6 +47,19 @@ foreach ($day in 25..31 + 1) {
     $ym = $ymd.Substring(0, 4) + "/" + $ymd.Substring(4, 2) + "/" + $ymd.Substring(6, 2)
     $items += @{ source = "noaa_stageiv"; file = "nws_precip_1day_$($ymd)_conus.tif"; url = "https://water.noaa.gov/resources/downloads/precip/stageIV/$ym/nws_precip_1day_$($ymd)_conus.tif"; licence = "NOAA/NWS ($PD); Stage IV daily (12Z-12Z) precipitation analysis, CONUS" }
 }
+# GHS-POP R2023A (JRC), 3 arc-second (~90 m) residential population grid, the epoch nearest each event (user decision
+# 2026-12-05): Palu 2018 -> E2020, Harvey 2017 -> E2015. Tiles are 10 x 10 degrees on a grid offset by 0.9 degrees
+# (R10 spans 10.9 S - 0.9 S): Palu's buildings (0.99 S - 0.70 S, 119.80 - 119.93 E) need R9_C30 and R10_C30;
+# Harvey's (29.44 - 30.06 N, 95.68 - 95.34 W) need R6_C9. Occupancy for the planner.
+$GhsBase = "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A"
+$GhsLic = "CC BY 4.0 (c) European Union 1995-2026, per the dataset's copyright.txt; cite Schiavina, Freire, Carioli, MacManus (2023), GHS-POP R2023A, JRC"
+foreach ($t in @(@{ e = "E2020"; tile = "R9_C30" }, @{ e = "E2020"; tile = "R10_C30" }, @{ e = "E2015"; tile = "R6_C9" })) {
+    $name = "GHS_POP_$($t.e)_GLOBE_R2023A_4326_3ss_V1_0_$($t.tile).zip"
+    $items += @{ source = "ghsl_ghs_pop"; file = $name; url = "$GhsBase/GHS_POP_$($t.e)_GLOBE_R2023A_4326_3ss/V1-0/tiles/$name"; licence = $GhsLic }
+}
+# Documents read for the planner's demand and hazard models (2026-12-05)
+$items += @{ source = "fema_hazus"; file = "Hazus_6.1_Tsunami_Model_Technical_Manual.pdf"; url = "https://www.fema.gov/sites/default/files/documents/Hazus_6.1_Tsunami_Model_Technical_Manual.pdf"; licence = "FEMA publication ($PD)" }
+$items += @{ source = "papers"; file = "lahcene2021_nhess-21-2313-2021.pdf"; url = "https://nhess.copernicus.org/articles/21/2313/2021/nhess-21-2313-2021.pdf"; licence = "CC BY 4.0 (Lahcene et al. 2021, Nat. Hazards Earth Syst. Sci. 21, 2313-2344, doi:10.5194/nhess-21-2313-2021)" }
 $manifestPath = Join-Path $Repo "docs\external_data_manifest.json"
 $old = @{}
 if (Test-Path $manifestPath) { (Get-Content $manifestPath -Raw | ConvertFrom-Json).entries | ForEach-Object { $old["$($_.source)/$($_.file)"] = $_ } }
@@ -89,13 +104,14 @@ foreach ($it in $items) {
                              bytes = (Get-Item $path).Length; sha256 = (Get-FileHash $path -Algorithm SHA256).Hash.ToLower(); accessed = (Get-Date -Format "yyyy-MM-dd") })
     "ok    $key  $((Get-Item $path).Length) B"
 }
-$fetched = Join-Path $Repo "results\silo3_feasibility\feasibility\fetched_files.json"   # region-dependent sources
-if (Test-Path $fetched) {
+$fetchedLists = @((Join-Path $Repo "results\silo3_feasibility\feasibility\fetched_files.json"),   # region-dependent
+                   (Join-Path $Repo "results\silo3_plan\osm\fetched_files.json"))                   # planner OSM refetch
+foreach ($fetched in $fetchedLists) { if (Test-Path $fetched) {
     foreach ($f in (Get-Content $fetched -Raw | ConvertFrom-Json)) {
         $key = "$($f.source)/$($f.file)"
         if (-not ($entries | Where-Object { "$($_.source)/$($_.file)" -eq $key })) { $entries.Add($f) }
     }
-}
+} }
 $manifest = [ordered]@{ root = $Root; note = "Files live outside the repo; this manifest is the record. SHA-256 of the file as stored."; entries = $entries }
 [IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding $false))
 $md = @("# External data manifest", "", "Generated by ``tools/fetch_external.ps1`` (and ``experiments/silo3_feasibility.py`` for region-dependent sources).",
