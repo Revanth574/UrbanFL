@@ -48,4 +48,7 @@ Do not touch `frontend/` unless asked.
 
 ## Workflow
 - Small commits with clear messages. Run tests before committing.
+- No new binary outputs or files >5 MB in git (.npz, .pt, .graphml, .gpickle, .tif); store under C:\data with SHA-256
+  in a manifest; small figure PNGs stay. (Files already tracked at commit 4b23202 are grandfathered;
+  `tests/test_no_large_binaries.py` fails on anything new.)
 - Before writing a new module, state the plan in 3–5 lines and wait for approval on anything that changes this file's rules.
