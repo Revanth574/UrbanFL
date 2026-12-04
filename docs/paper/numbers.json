@@ -1,0 +1,630 @@
+{
+ "ref": "freeze-silo12",
+ "ref_commit": "61201e046e6323ef8947aaf4e8fc9fde15ed588a",
+ "values": {
+  "s1.batch": {
+   "value": "64",
+   "source": "results/silo1_baselines/centralized_seed0/metrics.json"
+  },
+  "s1.delta_fedavg.centralized": {
+   "value": "-0.002",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.delta_fedavg.centralized_adamw": {
+   "value": "-0.002",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.delta_fedavg.local_only": {
+   "value": "+0.049",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.delta_fedavg.local_only_adamw": {
+   "value": "+0.033",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.dp.best_cfg": {
+   "value": "z = 0.5, C = 0.1, q = 1",
+   "source": "results/silo1_dp/summary.json"
+  },
+  "s1.dp.best_eps": {
+   "value": "294.9",
+   "source": "results/silo1_dp/summary.json"
+  },
+  "s1.dp.best_f1": {
+   "value": "0.584 ± 0.012",
+   "source": "results/silo1_dp/summary.json"
+  },
+  "s1.dp.delta": {
+   "value": "1e-05",
+   "source": "results/silo1_dp/summary.json"
+  },
+  "s1.dp.low_cfg": {
+   "value": "z = 2, C = 0.1, q = 0.5",
+   "source": "results/silo1_dp/summary.json"
+  },
+  "s1.dp.low_eps": {
+   "value": "15.4",
+   "source": "results/silo1_dp/summary.json"
+  },
+  "s1.dp.low_f1": {
+   "value": "0.216 ± 0.030",
+   "source": "results/silo1_dp/summary.json"
+  },
+  "s1.dp.n_configs": {
+   "value": "24",
+   "source": "results/silo1_dp/summary.json"
+  },
+  "s1.dp.rounds": {
+   "value": "100",
+   "source": "results/silo1_dp/summary.json"
+  },
+  "s1.dup_removed": {
+   "value": "244",
+   "source": "results/silo1_baselines/centralized_seed0/metrics.json"
+  },
+  "s1.encoder": {
+   "value": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+   "source": "results/silo1_baselines/centralized_seed0/metrics.json"
+  },
+  "s1.epochs": {
+   "value": "100",
+   "source": "results/silo1_baselines/centralized_seed0/metrics.json"
+  },
+  "s1.excluded_events": {
+   "value": "`2014_ebola_cf`, `2014_Middle_East_Respiratory_Syndrome_en`",
+   "source": "results/silo1_baselines/centralized_seed0/metrics.json"
+  },
+  "s1.f1.centralized": {
+   "value": "0.650 ± 0.008",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.centralized_adamw": {
+   "value": "0.651 ± 0.008",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.fedavg_E1": {
+   "value": "0.649 ± 0.009",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.fedavg_E5_R200": {
+   "value": "0.654 ± 0.008",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.fedprox_mu0.001_E1": {
+   "value": "0.648 ± 0.009",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.fedprox_mu0.01_E1": {
+   "value": "0.649 ± 0.009",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.fedprox_mu0.1_E1": {
+   "value": "0.649 ± 0.009",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.ft1_fedavg_E1": {
+   "value": "0.657 ± 0.006",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.ft2_fedavg_E1": {
+   "value": "0.659 ± 0.005",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.local_only": {
+   "value": "0.600 ± 0.002",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.local_only_adamw": {
+   "value": "0.615 ± 0.007",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.majority_global": {
+   "value": "0.049 ± 0.000",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.f1.majority_local": {
+   "value": "0.176 ± 0.000",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.final_rows": {
+   "value": "18,715",
+   "source": "results/silo1_baselines/centralized_seed0/metrics.json"
+  },
+  "s1.ft_clients.ft1": {
+   "value": "8.4",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.ft_clients.ft2": {
+   "value": "9.2",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.headline_fedavg": {
+   "value": "FedAvg, E = 5 (200 rounds)",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.headline_selection": {
+   "value": "min mean best federated val loss over seeds",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.hidden": {
+   "value": "256",
+   "source": "results/silo1_baselines/centralized_seed0/metrics.json"
+  },
+  "s1.mb_per_round": {
+   "value": "8.1",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.mb_total_E1": {
+   "value": "807",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.min_client_rows": {
+   "value": "200",
+   "source": "results/silo1_baselines/centralized_seed0/metrics.json"
+  },
+  "s1.n_clients": {
+   "value": "10",
+   "source": "results/silo1_baselines/centralized_seed0/metrics.json"
+  },
+  "s1.n_params": {
+   "value": "100,873",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.op.actionable": {
+   "value": "injured_dead, missing, displaced, infra_damage",
+   "source": "results/silo1_operator/summary.json"
+  },
+  "s1.op.missing_recall.fedavg_E1": {
+   "value": "0.668 ± 0.035",
+   "source": "results/silo1_operator/summary.json"
+  },
+  "s1.op.triage_p.centralized": {
+   "value": "0.729 ± 0.007",
+   "source": "results/silo1_operator/summary.json"
+  },
+  "s1.op.triage_p.fedavg_E1": {
+   "value": "0.739 ± 0.005",
+   "source": "results/silo1_operator/summary.json"
+  },
+  "s1.op.triage_p.local_only": {
+   "value": "0.701 ± 0.014",
+   "source": "results/silo1_operator/summary.json"
+  },
+  "s1.op.triage_r.centralized": {
+   "value": "0.887 ± 0.006",
+   "source": "results/silo1_operator/summary.json"
+  },
+  "s1.op.triage_r.fedavg_E1": {
+   "value": "0.877 ± 0.010",
+   "source": "results/silo1_operator/summary.json"
+  },
+  "s1.op.triage_r.local_only": {
+   "value": "0.854 ± 0.018",
+   "source": "results/silo1_operator/summary.json"
+  },
+  "s1.p_fedavg.centralized": {
+   "value": "0.532",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.p_fedavg.centralized_adamw": {
+   "value": "0.396",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.p_fedavg.local_only": {
+   "value": "< 0.001",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.p_fedavg.local_only_adamw": {
+   "value": "< 0.001",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.pk.base_actionable": {
+   "value": "0.283",
+   "source": "results/silo1_precision_at_k/metrics.json"
+  },
+  "s1.pk.base_donation": {
+   "value": "0.152",
+   "source": "results/silo1_precision_at_k/metrics.json"
+  },
+  "s1.raw_rows": {
+   "value": "22,099",
+   "source": "results/silo1_baselines/centralized_seed0/metrics.json"
+  },
+  "s1.rerun.archived": {
+   "value": "146",
+   "source": "results/silo1_rerun_check/conclusions.json"
+  },
+  "s1.rerun.changes": {
+   "value": "2",
+   "source": "results/silo1_rerun_check/conclusions.json"
+  },
+  "s1.rerun.exact": {
+   "value": "339",
+   "source": "results/silo1_rerun_check/conclusions.json"
+  },
+  "s1.seeds": {
+   "value": "5",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "s1.unseen.centralized": {
+   "value": "0.599 ± 0.002",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.clear_central": {
+   "value": "0",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.clear_fedavg": {
+   "value": "2",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.d.centralized_minus_local_only": {
+   "value": "+0.154",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.d.fedavg_E1_minus_centralized": {
+   "value": "+0.007",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.d.fedavg_E1_minus_local_only": {
+   "value": "+0.160",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.events_wl": {
+   "value": "9/1",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.fedavg_E1": {
+   "value": "0.606 ± 0.002",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.local_only": {
+   "value": "0.446 ± 0.007",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.p.centralized_minus_local_only": {
+   "value": "< 0.001",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.p.fedavg_E1_minus_centralized": {
+   "value": "< 0.001",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.p.fedavg_E1_minus_local_only": {
+   "value": "< 0.001",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen.verdict": {
+   "value": "comparable",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "s1.unseen_pf.d.fedavg_E1_minus_centralized": {
+   "value": "+0.012",
+   "source": "results/silo1_unseen/summary_per_fold_lr.json"
+  },
+  "s1.unseen_pf.p.fedavg_E1_minus_centralized": {
+   "value": "0.005",
+   "source": "results/silo1_unseen/summary_per_fold_lr.json"
+  },
+  "s1.unseen_pf.verdict": {
+   "value": "comparable",
+   "source": "results/silo1_unseen/summary_per_fold_lr.json"
+  },
+  "s2.batch": {
+   "value": "4",
+   "source": "results/silo2_loc/fedavg_seed0/metrics.json"
+  },
+  "s2.crop": {
+   "value": "512",
+   "source": "results/silo2_loc/fedavg_seed0/metrics.json"
+  },
+  "s2.d1.centralized.after": {
+   "value": "0.522",
+   "source": "results/silo2_dmg/diagnostics/D1_seed0/metrics.json"
+  },
+  "s2.d1.centralized.before": {
+   "value": "0.482",
+   "source": "results/silo2_dmg/diagnostics/D1_seed0/metrics.json"
+  },
+  "s2.d1.centralized.val_hm_after": {
+   "value": "0.398",
+   "source": "results/silo2_dmg/diagnostics/D1_seed0/metrics.json"
+  },
+  "s2.d1.centralized.val_hm_before": {
+   "value": "0.332",
+   "source": "results/silo2_dmg/diagnostics/D1_seed0/metrics.json"
+  },
+  "s2.d1.fedavg.after": {
+   "value": "0.373",
+   "source": "results/silo2_dmg/diagnostics/D1_seed0/metrics.json"
+  },
+  "s2.d1.fedavg.before": {
+   "value": "0.253",
+   "source": "results/silo2_dmg/diagnostics/D1_seed0/metrics.json"
+  },
+  "s2.d1.fedavg.val_hm_after": {
+   "value": "0.172",
+   "source": "results/silo2_dmg/diagnostics/D1_seed0/metrics.json"
+  },
+  "s2.d1.fedavg.val_hm_before": {
+   "value": "0.020",
+   "source": "results/silo2_dmg/diagnostics/D1_seed0/metrics.json"
+  },
+  "s2.dmg.centralized": {
+   "value": "0.426 ± 0.049",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.d.fedavg_ft_minus_centralized": {
+   "value": "+0.149",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.d.fedavg_ft_minus_fedavg": {
+   "value": "+0.328",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.d.fedavg_ft_minus_local_only": {
+   "value": "+0.003",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.d.fedavg_minus_centralized": {
+   "value": "-0.180",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.d.fedavg_minus_local_only": {
+   "value": "-0.325",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.d.local_only_minus_centralized": {
+   "value": "+0.145",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.encoder": {
+   "value": "resnet18",
+   "source": "results/silo2_dmg/fedavg_seed0/metrics.json"
+  },
+  "s2.dmg.epochs": {
+   "value": "30",
+   "source": "results/silo2_dmg/centralized_seed0/metrics.json"
+  },
+  "s2.dmg.fedavg": {
+   "value": "0.246 ± 0.005",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.fedavg_ft": {
+   "value": "0.575 ± 0.007",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.ft_epochs": {
+   "value": "2",
+   "source": "results/silo2_dmg/fedavg_ft_seed0/metrics.json"
+  },
+  "s2.dmg.local_only": {
+   "value": "0.571 ± 0.018",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.lr": {
+   "value": "0.0001",
+   "source": "results/silo2_dmg/fedavg_seed0/metrics.json"
+  },
+  "s2.dmg.ph.fedavg_ft_minus_centralized": {
+   "value": "0.108",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.ph.fedavg_ft_minus_fedavg": {
+   "value": "0.002",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.ph.fedavg_ft_minus_local_only": {
+   "value": "0.657",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.ph.fedavg_minus_centralized": {
+   "value": "0.077",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.ph.fedavg_minus_local_only": {
+   "value": "0.005",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.ph.local_only_minus_centralized": {
+   "value": "0.108",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg.rounds": {
+   "value": "30",
+   "source": "results/silo2_dmg/fedavg_seed0/metrics.json"
+  },
+  "s2.dmg_hm.centralized": {
+   "value": "0.269 ± 0.076",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg_hm.fedavg": {
+   "value": "0.010 ± 0.010",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg_hm.fedavg_ft": {
+   "value": "0.470 ± 0.010",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.dmg_hm.local_only": {
+   "value": "0.468 ± 0.028",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "s2.edge.loss": {
+   "value": "1.0055",
+   "source": "results/silo2_dmg/lr_sweep/edge_check.json"
+  },
+  "s2.edge.lr": {
+   "value": "3e-05",
+   "source": "results/silo2_dmg/lr_sweep/edge_check.json"
+  },
+  "s2.edge.ref_lr": {
+   "value": "0.0001",
+   "source": "results/silo2_dmg/lr_sweep/edge_check.json"
+  },
+  "s2.edge.threshold": {
+   "value": "0.8902",
+   "source": "results/silo2_dmg/lr_sweep/edge_check.json"
+  },
+  "s2.events": {
+   "value": "`hurricane-florence`, `hurricane-harvey`, `hurricane-matthew`, `hurricane-michael`, `mexico-earthquake`, `midwest-flooding`, `palu-tsunami`, `santa-rosa-wildfire`, `socal-fire`",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.centralized": {
+   "value": "0.793 ± 0.013",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.d.centralized_minus_local_only": {
+   "value": "-0.020",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.d.fedavg_ft_minus_centralized": {
+   "value": "+0.026",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.d.fedavg_ft_minus_fedavg": {
+   "value": "+0.020",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.d.fedavg_ft_minus_local_only": {
+   "value": "+0.006",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.d.fedavg_minus_centralized": {
+   "value": "+0.006",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.d.fedavg_minus_local_only": {
+   "value": "-0.014",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.encoder": {
+   "value": "resnet18",
+   "source": "results/silo2_loc/fedavg_seed0/metrics.json"
+  },
+  "s2.loc.epochs": {
+   "value": "30",
+   "source": "results/silo2_loc/centralized_seed0/metrics.json"
+  },
+  "s2.loc.fedavg": {
+   "value": "0.799 ± 0.010",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.fedavg_ft": {
+   "value": "0.819 ± 0.003",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.ft_epochs": {
+   "value": "2",
+   "source": "results/silo2_loc/fedavg_ft_seed0/metrics.json"
+  },
+  "s2.loc.local_only": {
+   "value": "0.813 ± 0.005",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.lr": {
+   "value": "0.0003",
+   "source": "results/silo2_loc/fedavg_seed0/metrics.json"
+  },
+  "s2.loc.ph.centralized_minus_local_only": {
+   "value": "0.288",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.ph.fedavg_ft_minus_centralized": {
+   "value": "0.288",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.ph.fedavg_ft_minus_fedavg": {
+   "value": "0.288",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.ph.fedavg_ft_minus_local_only": {
+   "value": "0.288",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.ph.fedavg_minus_centralized": {
+   "value": "0.470",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.ph.fedavg_minus_local_only": {
+   "value": "0.288",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.loc.rounds": {
+   "value": "30",
+   "source": "results/silo2_loc/fedavg_seed0/metrics.json"
+  },
+  "s2.n_events": {
+   "value": "9",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "s2.seed0.a1": {
+   "value": "0.564",
+   "source": "results/silo2_dmg/ablation/A1_local_only_pooled_weights_seed0/metrics.json"
+  },
+  "s2.seed0.central0": {
+   "value": "0.482",
+   "source": "results/silo2_dmg/centralized_seed0/metrics.json"
+  },
+  "s2.seed0.fedavg0": {
+   "value": "0.253",
+   "source": "results/silo2_dmg/fedavg_seed0/metrics.json"
+  },
+  "s2.seed0.local0": {
+   "value": "0.578",
+   "source": "results/silo2_dmg/local_only_seed0/metrics.json"
+  },
+  "s2.seed0.s1": {
+   "value": "0.286",
+   "source": "results/silo2_dmg/sensitivity/S1_fedavg_R60_lr0.0001_seed0/metrics.json"
+  },
+  "s2.seed0.s2": {
+   "value": "0.238",
+   "source": "results/silo2_dmg/sensitivity/S2_fedavg_R30_lr0.0003_seed0/metrics.json"
+  },
+  "s2.seeds": {
+   "value": "3",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "table.s1_dp": {
+   "value": "| z | C | q | ε (δ = 1e-5) | Pooled macro-F1 (final round) | Δ vs FedAvg E = 1 |\n|---|---|---|---|---|---|\n| 0 | 0.1 | 0.5 | ∞ (no noise) | 0.589 ± 0.009 | -0.060 |\n| 0 | 1 | 0.5 | ∞ (no noise) | 0.636 ± 0.007 | -0.012 |\n| 0 | 0.5 | 0.5 | ∞ (no noise) | 0.636 ± 0.008 | -0.013 |\n| 0 | 0.1 | 1 | ∞ (no noise) | 0.585 ± 0.008 | -0.064 |\n| 0 | 1 | 1 | ∞ (no noise) | 0.631 ± 0.008 | -0.018 |\n| 0 | 0.5 | 1 | ∞ (no noise) | 0.631 ± 0.008 | -0.018 |\n| 0.5 | 0.1 | 1 | 294.9 | 0.584 ± 0.012 | -0.065 |\n| 0.5 | 1 | 1 | 294.9 | 0.498 ± 0.019 | -0.151 |\n| 0.5 | 0.5 | 1 | 294.9 | 0.572 ± 0.013 | -0.076 |\n| 0.5 | 0.1 | 0.5 | 146.7 | 0.572 ± 0.015 | -0.077 |\n| 0.5 | 1 | 0.5 | 146.7 | 0.394 ± 0.031 | -0.255 |\n| 0.5 | 0.5 | 0.5 | 146.7 | 0.425 ± 0.031 | -0.224 |\n| 1 | 0.1 | 1 | 96.1 | 0.569 ± 0.015 | -0.080 |\n| 1 | 1 | 1 | 96.1 | 0.395 ± 0.028 | -0.254 |\n| 1 | 0.5 | 1 | 96.1 | 0.429 ± 0.028 | -0.219 |\n| 1 | 0.1 | 0.5 | 42.9 | 0.453 ± 0.032 | -0.196 |\n| 1 | 1 | 0.5 | 42.9 | 0.307 ± 0.029 | -0.342 |\n| 1 | 0.5 | 0.5 | 42.9 | 0.307 ± 0.031 | -0.342 |\n| 2 | 0.1 | 1 | 35.1 | 0.457 ± 0.029 | -0.192 |\n| 2 | 1 | 1 | 35.1 | 0.311 ± 0.029 | -0.338 |\n| 2 | 0.5 | 1 | 35.1 | 0.309 ± 0.029 | -0.339 |\n| 2 | 0.1 | 0.5 | 15.4 | 0.216 ± 0.030 | -0.432 |\n| 2 | 1 | 0.5 | 15.4 | 0.188 ± 0.030 | -0.460 |\n| 2 | 0.5 | 0.5 | 15.4 | 0.189 ± 0.030 | -0.460 |",
+   "source": "results/silo1_dp/summary.json"
+  },
+  "table.s1_main": {
+   "value": "| Method | Pooled macro-F1 | Client-mean macro-F1 (D4) |\n|---|---|---|\n| Majority (global) | 0.049 ± 0.000 | 0.053 ± 0.000 |\n| Majority (per client) | 0.176 ± 0.000 | 0.066 ± 0.000 |\n| Local-only | 0.600 ± 0.002 | 0.560 ± 0.006 |\n| Local-only (AdamW) | 0.615 ± 0.007 | 0.573 ± 0.010 |\n| Centralized | 0.650 ± 0.008 | 0.590 ± 0.011 |\n| Centralized (AdamW) | 0.651 ± 0.008 | 0.594 ± 0.011 |\n| FedAvg, E = 1 | 0.649 ± 0.009 | 0.592 ± 0.009 |\n| FedAvg, E = 5 (200 rounds) | 0.654 ± 0.008 | 0.597 ± 0.008 |\n| FedProx, μ = 0.001 | 0.648 ± 0.009 | 0.592 ± 0.009 |\n| FedProx, μ = 0.01 | 0.649 ± 0.009 | 0.592 ± 0.009 |\n| FedProx, μ = 0.1 † | 0.649 ± 0.009 | 0.593 ± 0.009 |\n| FedAvg + FT (≤ 1 epoch) | 0.657 ± 0.006 | 0.596 ± 0.008 |\n| FedAvg + FT (≤ 2 epochs) | 0.659 ± 0.005 | 0.596 ± 0.006 |",
+   "source": "results/silo1_fl/summary.json"
+  },
+  "table.s1_pk": {
+   "value": "| Method | Actionable P@10 | lift | Actionable P@50 | Donation P@10 | lift |\n|---|---|---|---|---|---|\n| Local-only | 0.962 ± 0.003 | 4.18 | 0.942 ± 0.006 | 0.839 ± 0.010 | 14.13 |\n| Centralized | 0.988 ± 0.013 | 4.32 | 0.964 ± 0.004 | 0.860 ± 0.014 | 14.91 |\n| FedAvg, E = 1 | 0.984 ± 0.011 | 4.26 | 0.960 ± 0.003 | 0.864 ± 0.011 | 14.77 |",
+   "source": "results/silo1_precision_at_k/metrics.json"
+  },
+  "table.s1_pk_class": {
+   "value": "| Class (FedAvg, held-out events) | P@10 | best achievable |\n|---|---|---|\n| injured_dead | 0.952 ± 0.004 | 1.000 |\n| infra_damage | 0.824 ± 0.005 | 1.000 |\n| displaced | 0.686 ± 0.009 | 0.940 |\n| missing | 0.430 ± 0.012 | 0.850 |\n| donation | 0.864 ± 0.011 | 1.000 |",
+   "source": "results/silo1_precision_at_k/metrics.json"
+  },
+  "table.s1_unseen": {
+   "value": "| Method | Pooled held-out macro-F1 | Event-mean D4 macro-F1 |\n|---|---|---|\n| Local-only | 0.446 ± 0.007 | 0.375 ± 0.004 |\n| Centralized | 0.599 ± 0.002 | 0.505 ± 0.002 |\n| FedAvg, E = 1 | 0.606 ± 0.002 | 0.513 ± 0.003 |",
+   "source": "results/silo1_unseen/summary.json"
+  },
+  "table.s2_dmg": {
+   "value": "| Method | xView2 score | Localisation F1 | Damage F1 (harmonic mean) |\n|---|---|---|---|\n| Centralized | 0.426 ± 0.049 | 0.793 ± 0.013 | 0.269 ± 0.076 |\n| Local-only | 0.571 ± 0.018 | 0.813 ± 0.005 | 0.468 ± 0.028 |\n| FedAvg | 0.246 ± 0.005 | 0.799 ± 0.010 | 0.010 ± 0.010 |\n| FedAvg + FT | 0.575 ± 0.007 | 0.819 ± 0.003 | 0.470 ± 0.010 |",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "table.s2_dmg_class": {
+   "value": "| Damage class F1 | Centralized | Local-only | FedAvg | FedAvg + FT |\n|---|---|---|---|---|\n| no-damage | 0.784 ± 0.095 | 0.825 ± 0.037 | 0.742 ± 0.077 | 0.769 ± 0.051 |\n| minor-damage | 0.160 ± 0.075 | 0.270 ± 0.050 | 0.005 ± 0.004 | 0.297 ± 0.049 |\n| major-damage | 0.248 ± 0.121 | 0.501 ± 0.135 | 0.033 ± 0.052 | 0.426 ± 0.112 |\n| destroyed | 0.698 ± 0.080 | 0.692 ± 0.103 | 0.651 ± 0.045 | 0.753 ± 0.052 |",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "table.s2_dmg_paired": {
+   "value": "| Paired difference (3 seeds) | mean | p (paired t) | p (Holm) |\n|---|---|---|---|\n| FedAvg − local-only | -0.325 | 0.001 | 0.005 |\n| FedAvg − centralized | -0.180 | 0.019 | 0.077 |\n| local-only − centralized | +0.145 | 0.038 | 0.108 |\n| FedAvg+FT − FedAvg | +0.328 | < 0.001 | 0.002 |\n| FedAvg+FT − local-only | +0.003 | 0.657 | 0.657 |\n| FedAvg+FT − centralized | +0.149 | 0.036 | 0.108 |",
+   "source": "results/silo2_dmg/summary.json"
+  },
+  "table.s2_loc": {
+   "value": "| Method | Pooled test localisation F1 | excl. socal-fire (sensitivity) |\n|---|---|---|\n| Centralized | 0.793 ± 0.013 | 0.797 ± 0.011 |\n| Local-only | 0.813 ± 0.005 | 0.819 ± 0.004 |\n| FedAvg | 0.799 ± 0.010 | 0.802 ± 0.011 |\n| FedAvg + FT | 0.819 ± 0.003 | 0.822 ± 0.002 |",
+   "source": "results/silo2_loc/summary.json"
+  },
+  "table.s2_loc_paired": {
+   "value": "| Paired difference (3 seeds) | mean | p (paired t) | p (Holm) |\n|---|---|---|---|\n| FedAvg − local-only | -0.014 | 0.048 | 0.288 |\n| FedAvg − centralized | +0.006 | 0.470 | 0.470 |\n| centralized − local-only | -0.020 | 0.072 | 0.288 |\n| FedAvg+FT − FedAvg | +0.020 | 0.063 | 0.288 |\n| FedAvg+FT − local-only | +0.006 | 0.104 | 0.288 |\n| FedAvg+FT − centralized | +0.026 | 0.049 | 0.288 |",
+   "source": "results/silo2_loc/summary.json"
+  }
+ }
+}
