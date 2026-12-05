@@ -40,7 +40,11 @@ data.
 **Metrics.**
 - **Primary:** pooled test macro-F1 over all clients' test sets, because the classes are imbalanced.
 - **Secondary:** the client-mean macro-F1 over the 4 most frequent classes (D4).
-- **Uncertainty:** results are mean ± sample std over split seeds; comparisons are paired over seeds.
+- **Uncertainty:** results are mean ± sample std over split seeds; comparisons are paired over seeds (or over events
+  for the unseen-event test), with a 95% CI.
+- **Significance:** a difference is called significant only if its Holm-adjusted p across all
+  {{stats.n_comparisons}} comparisons in the Silo 1 and Silo 2 sections is below 0.05. Every table gives the raw p
+  and that p; the within-family Holm values are in the supplement (`docs/paper/STATS_RULES.md`).
 
 **Unseen disasters.** Leave-one-event-out: each event in turn is held out, the model is trained on the other 9, and
 all of the held-out event's tweets are scored. Local-only is scored as the mean over the 9 source events' models.
@@ -80,28 +84,48 @@ validation loss.
 
 † best FedProx μ selected by test macro-F1: appendix only.
 
-- **Against local-only:** FedAvg (E = 1) improves pooled macro-F1 by {{s1.delta_fedavg.local_only}} (paired over
-  seeds, p {{s1.p_fedavg.local_only}}), and by {{s1.delta_fedavg.local_only_adamw}} against the stronger AdamW
-  local-only reference (p {{s1.p_fedavg.local_only_adamw}}).
-- **Against centralized:** the gap is {{s1.delta_fedavg.centralized}} (p {{s1.p_fedavg.centralized}}), so FedAvg is
-  statistically indistinguishable from pooling the data.
-- **Variants:** FedProx adds nothing at the selected μ. Local fine-tuning after FedAvg gives the best pooled scores,
-  {{s1.f1.ft1_fedavg_E1}} and {{s1.f1.ft2_fedavg_E1}}, with on average {{s1.ft_clients.ft1}} and
-  {{s1.ft_clients.ft2}} of 10 clients choosing to fine-tune.
+- **Against local-only:** FedAvg (E = 1) improves pooled macro-F1 by
+  {{cmp.s1_seen.fedavg_E1_minus_local_only.d}} (95% CI {{cmp.s1_seen.fedavg_E1_minus_local_only.ci}}; raw p
+  {{cmp.s1_seen.fedavg_E1_minus_local_only.p}}, Holm p {{cmp.s1_seen.fedavg_E1_minus_local_only.ph}}), and by
+  {{cmp.s1_seen.fedavg_E1_minus_local_only_adamw.d}} against the stronger AdamW local-only reference (95% CI
+  {{cmp.s1_seen.fedavg_E1_minus_local_only_adamw.ci}}; Holm p {{cmp.s1_seen.fedavg_E1_minus_local_only_adamw.ph}}).
+  Both are significant.
+- **Against centralized:** the gap is {{cmp.s1_seen.fedavg_E1_minus_centralized.d}} (95% CI
+  {{cmp.s1_seen.fedavg_E1_minus_centralized.ci}}; raw p {{cmp.s1_seen.fedavg_E1_minus_centralized.p}}, Holm p
+  {{cmp.s1_seen.fedavg_E1_minus_centralized.ph}}). It is not significant and the interval is narrow, so FedAvg is
+  on par with pooling the data.
+- **Variants:** FedProx adds nothing at the selected μ. Local fine-tuning after FedAvg gives the highest mean pooled
+  scores, {{s1.f1.ft1_fedavg_E1}} and {{s1.f1.ft2_fedavg_E1}}, with on average {{s1.ft_clients.ft1}} and
+  {{s1.ft_clients.ft2}} of 10 clients choosing to fine-tune. This was not tested against FedAvg, so it is
+  descriptive.
 - **Figures:** Fig. c shows the per-client picture, Fig. d the non-IID label distributions, and Fig. b convergence.
 
 **Unseen disasters (Table S1-2).**
 
 {{table.s1_unseen}}
 
+{{table.fam.s1_unseen_events}}
+
 - **Against local-only:** on events never seen in training, the federated model beats the local-only models by
-  {{s1.unseen.d.fedavg_E1_minus_local_only}} pooled macro-F1 (Holm-adjusted p {{s1.unseen.p.fedavg_E1_minus_local_only}}).
-- **Against centralized:** FedAvg also edges out centralized training by {{s1.unseen.d.fedavg_E1_minus_centralized}}
-  (Holm p {{s1.unseen.p.fedavg_E1_minus_centralized}}), and is ahead on {{s1.unseen.events_wl}} events (wins/losses).
+  {{cmp.s1_unseen_seeds.fedavg_E1_minus_local_only.d}} pooled macro-F1 (95% CI
+  {{cmp.s1_unseen_seeds.fedavg_E1_minus_local_only.ci}}; Holm p {{cmp.s1_unseen_seeds.fedavg_E1_minus_local_only.ph}};
+  significant).
+- **Against centralized:** FedAvg is on par with or slightly above centralized training.
+  - Pooled over the held-out events, the difference is {{cmp.s1_unseen_seeds.fedavg_E1_minus_centralized.d}}
+    (95% CI {{cmp.s1_unseen_seeds.fedavg_E1_minus_centralized.ci}}; Holm p
+    {{cmp.s1_unseen_seeds.fedavg_E1_minus_centralized.ph}}). It is significant but small.
+  - Event by event, FedAvg is ahead on {{s1.unseen.events_wl}} events (wins/losses; mean
+    {{cmp.s1_unseen_events.fedavg_E1_minus_centralized.d}}, 95% CI {{cmp.s1_unseen_events.fedavg_E1_minus_centralized.ci}};
+    Wilcoxon raw p {{cmp.s1_unseen_events.fedavg_E1_minus_centralized.p}}, Holm p
+    {{cmp.s1_unseen_events.fedavg_E1_minus_centralized.ph}}). This is significant within its family, but not after
+    correction across all comparisons.
 - **Per event:** only {{s1.unseen.clear_fedavg}} events show a difference beyond seed noise in FedAvg's favour (and
   {{s1.unseen.clear_central}} in centralized's), so the pre-stated verdict is "{{s1.unseen.verdict}}".
-- **Per-fold learning rates:** the same picture holds (FedAvg − centralized {{s1.unseen_pf.d.fedavg_E1_minus_centralized}},
-  Holm p {{s1.unseen_pf.p.fedavg_E1_minus_centralized}}; verdict "{{s1.unseen_pf.verdict}}").
+- **Per-fold learning rates:** the picture is the same. FedAvg − centralized is
+  {{cmp.s1_unseen_pf_seeds.fedavg_E1_minus_centralized.d}} (95% CI
+  {{cmp.s1_unseen_pf_seeds.fedavg_E1_minus_centralized.ci}}; Holm p
+  {{cmp.s1_unseen_pf_seeds.fedavg_E1_minus_centralized.ph}}), significant within its family but not after
+  correction across all comparisons; verdict "{{s1.unseen_pf.verdict}}".
 
 **Client-level DP (Table S1-3, Fig. f).**
 

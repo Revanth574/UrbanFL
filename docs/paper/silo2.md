@@ -41,8 +41,10 @@
 - **Stage 1:** pixel F1 of the localisation masks, pooled over all events' test sets.
 - **Stage 2:** the official xView2 score, 0.3 × localisation F1 + 0.7 × the harmonic mean of the four damage-class
   F1s, with damage scored on building pixels and "no building" wherever stage 1 predicts none.
-- **Uncertainty:** mean ± std over 3 split seeds, paired comparisons with Holm correction within each
-  family.
+- **Uncertainty:** mean ± std over 3 split seeds, and paired comparisons over seeds with a 95% CI.
+- **Significance:** a difference is called significant only if its Holm-adjusted p across all
+  40 comparisons in the Silo 1 and Silo 2 sections is below 0.05. Tables give the raw p and that
+  p; within-family values are in the supplement (`docs/paper/STATS_RULES.md`).
 - **Follow-ups:** sensitivity and diagnostic runs were pre-registered before their results existed
   (`docs/STAGE2_PROTOCOL.md`) and run on split seed 0.
 
@@ -61,18 +63,35 @@ exactly.
 | FedAvg | 0.799 ± 0.010 | 0.802 ± 0.011 |
 | FedAvg + FT | 0.819 ± 0.003 | 0.822 ± 0.002 |
 
-| Paired difference (3 seeds) | mean | p (paired t) | p (Holm) |
-|---|---|---|---|
-| FedAvg − local-only | -0.014 | 0.048 | 0.288 |
-| FedAvg − centralized | +0.006 | 0.470 | 0.470 |
-| centralized − local-only | -0.020 | 0.072 | 0.288 |
-| FedAvg+FT − FedAvg | +0.020 | 0.063 | 0.288 |
-| FedAvg+FT − local-only | +0.006 | 0.104 | 0.288 |
-| FedAvg+FT − centralized | +0.026 | 0.049 | 0.288 |
+| Paired difference (3 seeds, paired t) | mean | 95% CI | p (raw) | p (Holm, all 40) |
+|---|---|---|---|---|
+| FedAvg − local-only | -0.014 | [-0.028, -0.000] | 0.048 | 0.721 |
+| FedAvg − centralized | +0.006 | [-0.022, +0.033] | 0.470 | 1.000 |
+| centralized − local-only | -0.020 | [-0.044, +0.004] | 0.072 | 0.776 |
+| FedAvg+FT − FedAvg | +0.020 | [-0.003, +0.043] | 0.063 | 0.776 |
+| FedAvg+FT − local-only | +0.006 | [-0.003, +0.015] | 0.104 | 0.832 |
+| FedAvg+FT − centralized | +0.026 | [+0.000, +0.051] | 0.049 | 0.721 |
 
-- **Overall:** localisation is similar for all methods. FedAvg + FT has the highest pooled F1 (0.819 ± 0.003).
-- **Significance:** no paired difference survives the Holm correction across the six comparisons. For example,
-  FedAvg − local-only is -0.014 (Holm p 0.288).
+- **Overall:** localisation is on par across the four methods; no paired difference is significant. For example,
+  FedAvg − local-only is -0.014 (95% CI [-0.028, -0.000];
+  raw p 0.048, Holm p 0.721).
+- **Held-out event (descriptive).** On the one event outside the federation (`guatemala-volcano`,
+  18 images), the localisation F1 is:
+  - FedAvg 0.741 ± 0.005 and centralized 0.735 ± 0.014;
+  - FedAvg + FT 0.653 ± 0.022;
+  - local-only 0.455 ± 0.028, the mean of the 9 client models.
+
+  With a single event and 3 seeds this describes one disaster, not generalisation to unseen disasters.
+  Seed-to-seed intervals are given for scale only.
+
+| Paired difference (3 seeds, descriptive) | mean | 95% CI |
+|---|---|---|
+| FedAvg − local-only | +0.286 | [+0.214, +0.359] |
+| FedAvg − centralized | +0.006 | [-0.040, +0.053] |
+| centralized − local-only | +0.280 | [+0.220, +0.340] |
+| FedAvg+FT − FedAvg | -0.088 | [-0.152, -0.024] |
+| FedAvg+FT − local-only | +0.199 | [+0.093, +0.304] |
+| FedAvg+FT − centralized | -0.081 | [-0.128, -0.035] |
 
 **Stage 2: damage (Table S2-2, Fig. g right).**
 
@@ -83,14 +102,14 @@ exactly.
 | FedAvg | 0.246 ± 0.005 | 0.799 ± 0.010 | 0.010 ± 0.010 |
 | FedAvg + FT | 0.575 ± 0.007 | 0.819 ± 0.003 | 0.470 ± 0.010 |
 
-| Paired difference (3 seeds) | mean | p (paired t) | p (Holm) |
-|---|---|---|---|
-| FedAvg − local-only | -0.325 | 0.001 | 0.005 |
-| FedAvg − centralized | -0.180 | 0.019 | 0.077 |
-| local-only − centralized | +0.145 | 0.038 | 0.108 |
-| FedAvg+FT − FedAvg | +0.328 | < 0.001 | 0.002 |
-| FedAvg+FT − local-only | +0.003 | 0.657 | 0.657 |
-| FedAvg+FT − centralized | +0.149 | 0.036 | 0.108 |
+| Paired difference (3 seeds, paired t) | mean | 95% CI | p (raw) | p (Holm, all 40) |
+|---|---|---|---|---|
+| FedAvg − local-only | -0.325 | [-0.371, -0.279] | 0.001 | 0.034 |
+| FedAvg − centralized | -0.180 | [-0.288, -0.071] | 0.019 | 0.384 |
+| local-only − centralized | +0.145 | [+0.020, +0.271] | 0.038 | 0.648 |
+| FedAvg+FT − FedAvg | +0.328 | [+0.306, +0.351] | < 0.001 | 0.009 |
+| FedAvg+FT − local-only | +0.003 | [-0.025, +0.032] | 0.657 | 1.000 |
+| FedAvg+FT − centralized | +0.149 | [+0.024, +0.274] | 0.036 | 0.648 |
 
 | Damage class F1 | Centralized | Local-only | FedAvg | FedAvg + FT |
 |---|---|---|---|---|
@@ -100,17 +119,22 @@ exactly.
 | destroyed | 0.698 ± 0.080 | 0.692 ± 0.103 | 0.651 ± 0.045 | 0.753 ± 0.052 |
 
 - **FedAvg fails at damage assessment.** Its xView2 score (0.246 ± 0.005) is far below local-only
-  (0.571 ± 0.018; FedAvg − local-only -0.325, Holm p
-  0.005).
+  (0.571 ± 0.018).
+  - FedAvg − local-only is -0.325 (95% CI
+    [-0.371, -0.279]; Holm p 0.034; significant).
   - Almost all of the loss is in damage. The harmonic mean of the class F1s collapses to 0.010 ± 0.010,
     because the minor- and major-damage classes are almost never predicted.
-- **Local fine-tuning recovers it completely.** FedAvg + FT reaches 0.575 ± 0.007, against
-  +0.328 over FedAvg (Holm p 0.002). It is
-  indistinguishable from local-only (+0.003, Holm p
-  0.657).
-- **Centralized:** centralized training (0.426 ± 0.049) also trails local-only, but not significantly after
-  Holm correction (local-only − centralized +0.145, Holm p
-  0.108).
+- **Local fine-tuning recovers it.**
+  - FedAvg + FT reaches 0.575 ± 0.007, +0.328 over FedAvg (95% CI
+    [+0.306, +0.351]; Holm p 0.009; significant).
+  - It is on par with local-only (0.571 ± 0.018): the difference is
+    +0.003 (95% CI [-0.025, +0.032]; raw p
+    0.657, Holm p 1.000; not
+    significant).
+- **Centralized:** centralized training (0.426 ± 0.049) has a lower mean than local-only, but not
+  significantly: local-only − centralized is +0.145 (95% CI
+  [+0.020, +0.271]; raw p 0.038, Holm p
+  0.648).
 
 **Why: sensitivity and diagnostics (split seed 0, pre-registered).** On this seed the scores are FedAvg
 0.253, local-only 0.578 and centralized 0.482.

@@ -39,8 +39,10 @@
 - **Stage 1:** pixel F1 of the localisation masks, pooled over all events' test sets.
 - **Stage 2:** the official xView2 score, 0.3 × localisation F1 + 0.7 × the harmonic mean of the four damage-class
   F1s, with damage scored on building pixels and "no building" wherever stage 1 predicts none.
-- **Uncertainty:** mean ± std over {{s2.seeds}} split seeds, paired comparisons with Holm correction within each
-  family.
+- **Uncertainty:** mean ± std over {{s2.seeds}} split seeds, and paired comparisons over seeds with a 95% CI.
+- **Significance:** a difference is called significant only if its Holm-adjusted p across all
+  {{stats.n_comparisons}} comparisons in the Silo 1 and Silo 2 sections is below 0.05. Tables give the raw p and that
+  p; within-family values are in the supplement (`docs/paper/STATS_RULES.md`).
 - **Follow-ups:** sensitivity and diagnostic runs were pre-registered before their results existed
   (`docs/STAGE2_PROTOCOL.md`) and run on split seed 0.
 
@@ -54,32 +56,47 @@ exactly.
 
 {{table.s2_loc}}
 
-{{table.s2_loc_paired}}
+{{table.fam.s2_loc}}
 
-- **Overall:** localisation is similar for all methods. FedAvg + FT has the highest pooled F1 ({{s2.loc.fedavg_ft}}).
-- **Significance:** no paired difference survives the Holm correction across the six comparisons. For example,
-  FedAvg − local-only is {{s2.loc.d.fedavg_minus_local_only}} (Holm p {{s2.loc.ph.fedavg_minus_local_only}}).
+- **Overall:** localisation is on par across the four methods; no paired difference is significant. For example,
+  FedAvg − local-only is {{cmp.s2_loc.fedavg_minus_local_only.d}} (95% CI {{cmp.s2_loc.fedavg_minus_local_only.ci}};
+  raw p {{cmp.s2_loc.fedavg_minus_local_only.p}}, Holm p {{cmp.s2_loc.fedavg_minus_local_only.ph}}).
+- **Held-out event (descriptive).** On the one event outside the federation ({{s2.heldout.event}},
+  {{s2.heldout.n_images}} images), the localisation F1 is:
+  - FedAvg {{s2.heldout.fedavg}} and centralized {{s2.heldout.centralized}};
+  - FedAvg + FT {{s2.heldout.fedavg_ft}};
+  - local-only {{s2.heldout.local_only}}, the mean of the 9 client models.
+
+  With a single event and {{s2.seeds}} seeds this describes one disaster, not generalisation to unseen disasters.
+  Seed-to-seed intervals are given for scale only.
+
+{{table.fam.s2_loc_heldout}}
 
 **Stage 2: damage (Table S2-2, Fig. g right).**
 
 {{table.s2_dmg}}
 
-{{table.s2_dmg_paired}}
+{{table.fam.s2_dmg}}
 
 {{table.s2_dmg_class}}
 
 - **FedAvg fails at damage assessment.** Its xView2 score ({{s2.dmg.fedavg}}) is far below local-only
-  ({{s2.dmg.local_only}}; FedAvg − local-only {{s2.dmg.d.fedavg_minus_local_only}}, Holm p
-  {{s2.dmg.ph.fedavg_minus_local_only}}).
+  ({{s2.dmg.local_only}}).
+  - FedAvg − local-only is {{cmp.s2_dmg.fedavg_minus_local_only.d}} (95% CI
+    {{cmp.s2_dmg.fedavg_minus_local_only.ci}}; Holm p {{cmp.s2_dmg.fedavg_minus_local_only.ph}}; significant).
   - Almost all of the loss is in damage. The harmonic mean of the class F1s collapses to {{s2.dmg_hm.fedavg}},
     because the minor- and major-damage classes are almost never predicted.
-- **Local fine-tuning recovers it completely.** FedAvg + FT reaches {{s2.dmg.fedavg_ft}}, against
-  {{s2.dmg.d.fedavg_ft_minus_fedavg}} over FedAvg (Holm p {{s2.dmg.ph.fedavg_ft_minus_fedavg}}). It is
-  indistinguishable from local-only ({{s2.dmg.d.fedavg_ft_minus_local_only}}, Holm p
-  {{s2.dmg.ph.fedavg_ft_minus_local_only}}).
-- **Centralized:** centralized training ({{s2.dmg.centralized}}) also trails local-only, but not significantly after
-  Holm correction (local-only − centralized {{s2.dmg.d.local_only_minus_centralized}}, Holm p
-  {{s2.dmg.ph.local_only_minus_centralized}}).
+- **Local fine-tuning recovers it.**
+  - FedAvg + FT reaches {{s2.dmg.fedavg_ft}}, {{cmp.s2_dmg.fedavg_ft_minus_fedavg.d}} over FedAvg (95% CI
+    {{cmp.s2_dmg.fedavg_ft_minus_fedavg.ci}}; Holm p {{cmp.s2_dmg.fedavg_ft_minus_fedavg.ph}}; significant).
+  - It is on par with local-only ({{s2.dmg.local_only}}): the difference is
+    {{cmp.s2_dmg.fedavg_ft_minus_local_only.d}} (95% CI {{cmp.s2_dmg.fedavg_ft_minus_local_only.ci}}; raw p
+    {{cmp.s2_dmg.fedavg_ft_minus_local_only.p}}, Holm p {{cmp.s2_dmg.fedavg_ft_minus_local_only.ph}}; not
+    significant).
+- **Centralized:** centralized training ({{s2.dmg.centralized}}) has a lower mean than local-only, but not
+  significantly: local-only − centralized is {{cmp.s2_dmg.local_only_minus_centralized.d}} (95% CI
+  {{cmp.s2_dmg.local_only_minus_centralized.ci}}; raw p {{cmp.s2_dmg.local_only_minus_centralized.p}}, Holm p
+  {{cmp.s2_dmg.local_only_minus_centralized.ph}}).
 
 **Why: sensitivity and diagnostics (split seed 0, pre-registered).** On this seed the scores are FedAvg
 {{s2.seed0.fedavg0}}, local-only {{s2.seed0.local0}} and centralized {{s2.seed0.central0}}.

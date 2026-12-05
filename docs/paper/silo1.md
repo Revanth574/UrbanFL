@@ -42,7 +42,11 @@ data.
 **Metrics.**
 - **Primary:** pooled test macro-F1 over all clients' test sets, because the classes are imbalanced.
 - **Secondary:** the client-mean macro-F1 over the 4 most frequent classes (D4).
-- **Uncertainty:** results are mean ± sample std over split seeds; comparisons are paired over seeds.
+- **Uncertainty:** results are mean ± sample std over split seeds; comparisons are paired over seeds (or over events
+  for the unseen-event test), with a 95% CI.
+- **Significance:** a difference is called significant only if its Holm-adjusted p across all
+  40 comparisons in the Silo 1 and Silo 2 sections is below 0.05. Every table gives the raw p
+  and that p; the within-family Holm values are in the supplement (`docs/paper/STATS_RULES.md`).
 
 **Unseen disasters.** Leave-one-event-out: each event in turn is held out, the model is trained on the other 9, and
 all of the held-out event's tweets are scored. Local-only is scored as the mean over the 9 source events' models.
@@ -78,50 +82,74 @@ validation loss.
 
 **In-distribution (Table S1-1, Fig. a).**
 
-| Method | Pooled macro-F1 | Client-mean macro-F1 (D4) |
-|---|---|---|
-| Majority (global) | 0.049 ± 0.000 | 0.053 ± 0.000 |
-| Majority (per client) | 0.176 ± 0.000 | 0.066 ± 0.000 |
-| Local-only | 0.600 ± 0.002 | 0.560 ± 0.006 |
-| Local-only (AdamW) | 0.615 ± 0.007 | 0.573 ± 0.010 |
-| Centralized | 0.650 ± 0.008 | 0.590 ± 0.011 |
-| Centralized (AdamW) | 0.651 ± 0.008 | 0.594 ± 0.011 |
-| FedAvg, E = 1 | 0.649 ± 0.009 | 0.592 ± 0.009 |
-| FedAvg, E = 5 (200 rounds) | 0.654 ± 0.008 | 0.597 ± 0.008 |
-| FedProx, μ = 0.001 | 0.648 ± 0.009 | 0.592 ± 0.009 |
-| FedProx, μ = 0.01 | 0.649 ± 0.009 | 0.592 ± 0.009 |
-| FedProx, μ = 0.1 † | 0.649 ± 0.009 | 0.593 ± 0.009 |
-| FedAvg + FT (≤ 1 epoch) | 0.657 ± 0.006 | 0.596 ± 0.008 |
-| FedAvg + FT (≤ 2 epochs) | 0.659 ± 0.005 | 0.596 ± 0.006 |
+| Method | Pooled macro-F1 | Client-mean macro-F1 (D4) | FedAvg E=1 − method | 95% CI | p (raw) | p (Holm, all 40) |
+|---|---|---|---|---|---|---|
+| Majority (global) | 0.049 ± 0.000 | 0.053 ± 0.000 | — |  |  |  |
+| Majority (per client) | 0.176 ± 0.000 | 0.066 ± 0.000 | — |  |  |  |
+| Local-only | 0.600 ± 0.002 | 0.560 ± 0.006 | +0.049 | [+0.036, +0.062] | < 0.001 | 0.015 |
+| Local-only (AdamW) | 0.615 ± 0.007 | 0.573 ± 0.010 | +0.033 | [+0.028, +0.038] | < 0.001 | 0.002 |
+| Centralized | 0.650 ± 0.008 | 0.590 ± 0.011 | -0.002 | [-0.008, +0.005] | 0.532 | 1.000 |
+| Centralized (AdamW) | 0.651 ± 0.008 | 0.594 ± 0.011 | -0.002 | [-0.008, +0.004] | 0.396 | 1.000 |
+| FedAvg, E = 1 | 0.649 ± 0.009 | 0.592 ± 0.009 | reference |  |  |  |
+| FedAvg, E = 5 (200 rounds) | 0.654 ± 0.008 | 0.597 ± 0.008 | — |  |  |  |
+| FedProx, μ = 0.001 | 0.648 ± 0.009 | 0.592 ± 0.009 | — |  |  |  |
+| FedProx, μ = 0.01 | 0.649 ± 0.009 | 0.592 ± 0.009 | — |  |  |  |
+| FedProx, μ = 0.1 † | 0.649 ± 0.009 | 0.593 ± 0.009 | — |  |  |  |
+| FedAvg + FT (≤ 1 epoch) | 0.657 ± 0.006 | 0.596 ± 0.008 | — |  |  |  |
+| FedAvg + FT (≤ 2 epochs) | 0.659 ± 0.005 | 0.596 ± 0.006 | — |  |  |  |
 
 † best FedProx μ selected by test macro-F1: appendix only.
 
-- **Against local-only:** FedAvg (E = 1) improves pooled macro-F1 by +0.049 (paired over
-  seeds, p < 0.001), and by +0.033 against the stronger AdamW
-  local-only reference (p < 0.001).
-- **Against centralized:** the gap is -0.002 (p 0.532), so FedAvg is
-  statistically indistinguishable from pooling the data.
-- **Variants:** FedProx adds nothing at the selected μ. Local fine-tuning after FedAvg gives the best pooled scores,
-  0.657 ± 0.006 and 0.659 ± 0.005, with on average 8.4 and
-  9.2 of 10 clients choosing to fine-tune.
+- **Against local-only:** FedAvg (E = 1) improves pooled macro-F1 by
+  +0.049 (95% CI [+0.036, +0.062]; raw p
+  < 0.001, Holm p 0.015), and by
+  +0.033 against the stronger AdamW local-only reference (95% CI
+  [+0.028, +0.038]; Holm p 0.002).
+  Both are significant.
+- **Against centralized:** the gap is -0.002 (95% CI
+  [-0.008, +0.005]; raw p 0.532, Holm p
+  1.000). It is not significant and the interval is narrow, so FedAvg is
+  on par with pooling the data.
+- **Variants:** FedProx adds nothing at the selected μ. Local fine-tuning after FedAvg gives the highest mean pooled
+  scores, 0.657 ± 0.006 and 0.659 ± 0.005, with on average 8.4 and
+  9.2 of 10 clients choosing to fine-tune. This was not tested against FedAvg, so it is
+  descriptive.
 - **Figures:** Fig. c shows the per-client picture, Fig. d the non-IID label distributions, and Fig. b convergence.
 
 **Unseen disasters (Table S1-2).**
 
-| Method | Pooled held-out macro-F1 | Event-mean D4 macro-F1 |
-|---|---|---|
-| Local-only | 0.446 ± 0.007 | 0.375 ± 0.004 |
-| Centralized | 0.599 ± 0.002 | 0.505 ± 0.002 |
-| FedAvg, E = 1 | 0.606 ± 0.002 | 0.513 ± 0.003 |
+| Method | Pooled held-out macro-F1 | Event-mean D4 macro-F1 | FedAvg E=1 − method (over seeds) | 95% CI | p (raw) | p (Holm, all 40) |
+|---|---|---|---|---|---|---|
+| Local-only | 0.446 ± 0.007 | 0.375 ± 0.004 | +0.160 | [+0.150, +0.171] | < 0.001 | < 0.001 |
+| Centralized | 0.599 ± 0.002 | 0.505 ± 0.002 | +0.007 | [+0.004, +0.009] | < 0.001 | 0.032 |
+| FedAvg, E = 1 | 0.606 ± 0.002 | 0.513 ± 0.003 | reference |  |  |  |
+
+| Paired difference (10 events, Wilcoxon exact) | mean | 95% CI | p (raw) | p (Holm, all 40) |
+|---|---|---|---|---|
+| FedAvg E=1 − local-only | +0.137 | [+0.111, +0.163] | 0.002 | 0.061 |
+| FedAvg E=1 − centralized | +0.007 | [+0.000, +0.014] | 0.004 | 0.094 |
+| centralized − local-only | +0.130 | [+0.106, +0.154] | 0.002 | 0.061 |
 
 - **Against local-only:** on events never seen in training, the federated model beats the local-only models by
-  +0.160 pooled macro-F1 (Holm-adjusted p < 0.001).
-- **Against centralized:** FedAvg also edges out centralized training by +0.007
-  (Holm p < 0.001), and is ahead on 9/1 events (wins/losses).
+  +0.160 pooled macro-F1 (95% CI
+  [+0.150, +0.171]; Holm p < 0.001;
+  significant).
+- **Against centralized:** FedAvg is on par with or slightly above centralized training.
+  - Pooled over the held-out events, the difference is +0.007
+    (95% CI [+0.004, +0.009]; Holm p
+    0.032). It is significant but small.
+  - Event by event, FedAvg is ahead on 9/1 events (wins/losses; mean
+    +0.007, 95% CI [+0.000, +0.014];
+    Wilcoxon raw p 0.004, Holm p
+    0.094). This is significant within its family, but not after
+    correction across all comparisons.
 - **Per event:** only 2 events show a difference beyond seed noise in FedAvg's favour (and
   0 in centralized's), so the pre-stated verdict is "comparable".
-- **Per-fold learning rates:** the same picture holds (FedAvg − centralized +0.012,
-  Holm p 0.005; verdict "comparable").
+- **Per-fold learning rates:** the picture is the same. FedAvg − centralized is
+  +0.012 (95% CI
+  [+0.006, +0.018]; Holm p
+  0.105), significant within its family but not after
+  correction across all comparisons; verdict "comparable".
 
 **Client-level DP (Table S1-3, Fig. f).**
 
