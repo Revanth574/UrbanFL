@@ -367,8 +367,8 @@ User decisions of 2026-12-05. Everything below was committed before the first en
 **Region**
 - **Buildings:** each split seed's TEST pairs only, the only buildings every Silo 2 method predicted out of sample.
   Un-classified buildings and buildings without own pixels are dropped and counted.
-- **Proposed, not run:** the union of the test sets of seeds 0–2, with each building predicted by the seed in which
-  it was held out.
+- **Dropped (2026-12-06):** the union of the test sets of seeds 0–2. The leave-Palu-out design replaces it
+  (`docs/LEAVE_PALU_OUT.md`).
 
 **What each input sees**
 - **True demand:** generated from the TRUE damage of ALL region buildings, including those a method failed to detect.
@@ -448,6 +448,57 @@ default and at both ends of every assumption, and in the occupancy, Option B and
 The mean over treated patients only is still reported, but it is not primary: in the smoke run, a plan that treated
 far fewer patients showed a lower treated-only mean (survivor bias). The smoke run looked at outcomes, not at any
 comparison between methods.
+
+### Closed-loop dispatch: rules fixed 2026-12-06, before any closed-loop run
+
+**Why it was added (disclosed in the paper).** Two design changes were made after seeing results:
+- **Closed loop:** added after the first end-to-end results (open loop, commit f01545b). Even the oracle left
+  27.7 of 64 patients untreated on average at 72 h. The cause was the open-loop design, not the inputs: visits were
+  fixed in advance from rounded expected demand, zones with expected demand below about 0.5 were never planned, and
+  nothing re-planned once patients were found. That is a design flaw.
+- **Restricted-mean time to treatment:** adopted as a primary outcome after the seed-0 smoke test (above).
+
+Both changes are disclosed in the paper's methods. The open loop stays, as an ablation.
+
+**Closed-loop rules**
+1. **Beliefs:**
+   - Each input gives a continuous expected demand e_z per zone (the same expected-demand computation as the open
+     loop) and its believed travel times.
+   - There is no rounding and no visit count, so a zone with e_z = 0.2 is eligible.
+2. **Initial dispatch at t = 0:** teams leave their bases one at a time, in fleet order. Each takes the zone with
+   the highest score (rule 5). Each team sent to a zone lowers that zone's remaining belief by 1, which may go
+   below 0. A zone is eligible while its remaining belief is above 0.
+3. **On arrival:**
+   - The zone's true patients are revealed.
+   - The arriving team handles one patient with the existing dispatch and bed rules: on-scene time, nearest
+     hospital with a free bed on the true graph, handover.
+   - That zone's belief becomes its observed state, i.e. the true number of untreated patients still there minus
+     the teams already heading to it.
+   - Other zones' beliefs are not updated. This is a limitation: no spatial learning from what is found.
+4. **Re-tasking:** an idle team (after handover, after an empty zone, or after a no-bed outcome) re-tasks by rule 5.
+   Travel is executed on the true graph.
+5. **Score:** remaining belief / (believed travel minutes from the team's current place + on-scene minutes), the
+   open-loop priority score with the team's position in place of the base. Ties go to the lowest zone id.
+   - **Interpretation (stated):** the user's rule is "the unvisited zone with the highest expected demand per
+     believed travel minute". A visited zone whose observed state still has untreated patients competes on the same
+     score with its observed count. Otherwise patients already found would be abandoned.
+   - The on-scene term keeps the score finite for a team already at the zone, as in the open loop.
+6. **Stops:**
+   - **Cut-off zone:** if the chosen zone is unreachable on the true graph from the team's place, the zone is marked
+     cut off and dropped for every team. Its patients count as untreated, and the attempt counts as an unreachable
+     visit.
+   - **No reachable bed:** a zone from which no hospital with a free bed is reachable is dropped likewise (no_bed).
+   - **End:** a team stops when no zone has a remaining belief above 0. The simulation ends at the 72 h horizon.
+7. **Unchanged:** the same 24 h / 72 h horizons, oracle (true damage, true roads), hazard prior, inputs, primary
+   outcomes and the 30 variants. Regret is measured against the closed-loop oracle on the same draw.
+
+**Draws and reporting (both loops)**
+- **Draws:** 200 seeded patient draws per seed, the same draws for every input and both loops. Plans and beliefs
+  are computed once per input.
+- **Summaries:** the mean over draws per seed, then mean ± sd over the 3 seeds.
+- **Conclusions:** by sign robustness across the 30 variants (the conclusion rule above). **No p-values from 3
+  seeds.**
+- **Open loop:** re-run with 200 draws, unchanged otherwise.
 
 ## 6. Next steps (when free commit memory > 3 GB; no planner code before approval)
 
