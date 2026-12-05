@@ -60,6 +60,13 @@ foreach ($t in @(@{ e = "E2020"; tile = "R9_C30" }, @{ e = "E2020"; tile = "R10_
 # Documents read for the planner's demand and hazard models (2026-12-05)
 $items += @{ source = "fema_hazus"; file = "Hazus_6.1_Tsunami_Model_Technical_Manual.pdf"; url = "https://www.fema.gov/sites/default/files/documents/Hazus_6.1_Tsunami_Model_Technical_Manual.pdf"; licence = "FEMA publication ($PD)" }
 $items += @{ source = "papers"; file = "lahcene2021_nhess-21-2313-2021.pdf"; url = "https://nhess.copernicus.org/articles/21/2313/2021/nhess-21-2313-2021.pdf"; licence = "CC BY 4.0 (Lahcene et al. 2021, Nat. Hazards Earth Syst. Sci. 21, 2313-2344, doi:10.5194/nhess-21-2313-2021)" }
+# Copernicus DEM GLO-30 (user decision 2026-12-06): hazard-prior SENSITIVITY variant only; the primary prior is unchanged.
+# One 1x1 degree tile covers the Palu xBD footprint (lon 119.795-119.928, lat -0.990 to -0.703). Listed before download:
+# the download itself waits for explicit approval (13,911,654 B by HEAD request on 2026-12-06).
+$CopDem = "Copernicus_DSM_COG_10_S01_00_E119_00_DEM"
+$items += @{ source = "copernicus_dem"; file = "$CopDem.tif"; pending_approval = "13,911,654 B (HEAD 2026-12-06)";
+             url = "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/$CopDem/$CopDem.tif";
+             licence = "Copernicus DEM GLO-30 Public, free licence (ESA licence for Copernicus contributing-mission data; terms to be read before download). Required notice: '$([char]0xA9) DLR e.V. 2010-2014 and $([char]0xA9) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved' (derived products: 'produced using Copernicus WorldDEM-30' wording, to be checked against the licence). Research citation: doi:10.5270/ESA-c5d3d65. A surface model (DSM): includes buildings and vegetation" }
 $manifestPath = Join-Path $Repo "docs\external_data_manifest.json"
 $old = @{}
 if (Test-Path $manifestPath) { (Get-Content $manifestPath -Raw | ConvertFrom-Json).entries | ForEach-Object { $old["$($_.source)/$($_.file)"] = $_ } }
@@ -91,6 +98,11 @@ foreach ($it in $items) {
                                  bytes = (Get-Item $path).Length; sha256 = (Get-FileHash $path -Algorithm SHA256).Hash.ToLower();
                                  accessed = (Get-Item $path).LastWriteTime.ToString("yyyy-MM-dd") })
         "found $key (placed manually)"; continue
+    }
+    if ($it.pending_approval) {      # listed with its size; never fetched until the user approves the download
+        $entries.Add([ordered]@{ source = $it.source; file = $it.file; url = $it.url; licence = $it.licence;
+                                 status = "not downloaded (awaits download approval; $($it.pending_approval))" })
+        "pend  $key"; continue
     }
     if ($it.browser_only) {          # the API answers 403 without accepting the dataset terms in a browser
         $entries.Add([ordered]@{ source = $it.source; file = $it.file; url = $it.url; licence = $it.licence;

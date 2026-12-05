@@ -382,6 +382,9 @@ User decisions of 2026-12-05. Everything below was committed before the first en
 - **Ambulance demand:** severities 2 + 3. Complete damage mixes in the 15% collapse share. xBD → Hazus mapping:
   minor → slight, major → extensive, destroyed → complete.
 - **Label:** "damage-state proxy; Palu 2018 was earthquake + tsunami + liquefaction".
+- **Scope (2026-12-06):** the model counts injuries from building damage, using the Hazus earthquake rates. Tsunami
+  drowning is **not** modelled: the Hazus tsunami method depends on evacuation timing, not on damage states (next
+  bullet).
 - **Hazus Tsunami method (Hazus 6.1 Tsunami Technical Manual, Sect. 6.3):** keyed on evacuation timing (pedestrian
   travel time to safety, arrival and warning times, community preparedness) and on block population in the
   inundation zone. The injury/fatality split uses a 2 m depth criterion. It does not use building damage states, so
@@ -393,6 +396,73 @@ User decisions of 2026-12-05. Everything below was committed before the first en
 - **Variant:** kecamatan persons per household × 1 household per building, in the sensitivity analysis.
 - **Limitation to verify:** residential population misses people at the coast at about 18:02 local time on
   28 Sep 2018.
+
+**Kecamatan area check (cross-check (b)), 2026-12-06, 30-minute timebox**
+- **Data:**
+  - OSM admin_level-6 polygons (`osm/palu-tsunami_admin_boundaries.geojson`), areas from
+    `results/silo3_plan/occupancy_check/palu-tsunami` (UTM);
+  - BPS Kota Palu Dalam Angka 2019, Table 1.1.1 (km²).
+- **Coverage:** the 8 OSM polygons tile the OSM Kota Palu boundary exactly (no overlap, no gap, 383.35 km²).
+
+| BPS kecamatan | BPS km² | OSM polygon labelled | OSM km² | OSM / BPS |
+|---|---|---|---|---|
+| Palu Barat | 8.28 | "Ulujadi" | 8.07 | 0.97 |
+| Ulujadi | 40.25 | "Palu Barat" | 48.71 | 1.21 |
+| Tatanga | 14.95 | Tatanga | 13.86 | 0.93 |
+| Palu Selatan | 27.38 | Palu Selatan | 19.76 | 0.72 |
+| Palu Timur | 7.71 | Palu Timur | 6.42 | 0.83 |
+| Mantikulore | 206.80 | Mantikulore | 195.67 | 0.95 |
+| Palu Utara | 29.94 | Palu Utara | 30.70 | 1.03 |
+| Tawaeli | 59.75 | Tawaeli | 60.15 | 1.01 |
+| Kota Palu | 395.06 | Palu | 383.35 | 0.97 |
+
+- **Finding 1, a label swap in the OSM data.** The OSM names "Palu Barat" and "Ulujadi" are on each other's polygons.
+  - **Evidence:**
+    - the BPS map (PETA WILAYAH KOTA PALU, p. iii of the same publication) draws Ulujadi as the large area west of
+      the bay and Palu Barat as the small area at the head of the bay next to Palu Timur. The OSM "Palu Barat"
+      polygon is the large western one (centroid 119.795 E); OSM "Ulujadi" is the small one (119.849 E);
+    - BPS Table 2.2.4 lists Ulujadi's kelurahan as Buluri, Donggala Kodi, Kabonena, Silae, Tipo and Watusampu
+      (the west-coast villages), and Palu Barat's as Balaroa, Baru, Kamonji, Lere, Siranindi and Ujuna;
+    - the areas match only when swapped (8.07 vs 8.28 km²);
+    - so does the GHS-POP population. Swapped: 50,032 vs BPS 63,251 (0.79) and 25,601 vs 28,190 (0.91). As
+      labelled: 0.40 and 1.77.
+- **Finding 2, unresolved residuals.** Even after the swap, three kecamatan differ from BPS by more than 15% in
+  area: Ulujadi +21%, Palu Selatan −28% and Palu Timur −17%.
+  - Neither source says where its boundary lines come from, and the timebox ended without a reconciliation.
+  - **Cross-check (b) is therefore recorded as UNRESOLVED** at kecamatan level.
+  - The city-level check stands: GHS-POP / BPS = 1.010 inside the OSM Kota Palu boundary (area ratio 0.97).
+- **Consequences (nothing changed yet; correction proposed for approval):**
+  - **Primary occupancy (GHS-POP):** does not use kecamatan names. Not affected.
+  - **Household-size variant (`household_occupants`):** affected. 10,530 xBD buildings in true Palu Barat get
+    Ulujadi's 4.02 persons per household instead of 4.33 (−7%). 4,728 buildings in true Ulujadi get 4.33 instead of
+    4.02 (+8%). This touches one sensitivity variant (`occupancy_household_size`) of the Palu run of 2026-12-06.
+  - **Per-kecamatan rows of the occupancy check and the hospital table:** affected. The Palu Barat and Ulujadi rows
+    are swapped.
+
+**Hospitals per kecamatan: the cleaned OSM layer vs BPS Table 4.2.4 (2018 facility counts, not post-event status)**
+
+Rows are under the BPS names; the OSM label of the polygon is given where it differs (finding 1).
+
+| BPS kecamatan | OSM hospitals in the polygon | BPS general hospitals | BPS maternity | BPS puskesmas |
+|---|---|---|---|---|
+| Palu Barat (OSM "Ulujadi") | 1: RS Al-khairaat | 2 | 1 | 1 |
+| Ulujadi (OSM "Palu Barat") | 1: RS Anutapura | 0 | 0 | 1 |
+| Tatanga | 0 | 2 | 0 | 2 |
+| Palu Selatan | 1: Puskesmas Birobuli | 3 | 1 | 3 |
+| Palu Timur | 5: RS Annisa, RS Bhayangkara, RS Woodward, RS Budi Agung, one unnamed | 2 | 2 | 1 |
+| Mantikulore | 3: RS Korem 132, RSUD Undata, RSU Tadulako | 2 | 0 | 2 |
+| Palu Utara | 0 | 1 | 0 | 1 |
+| Tawaeli | 0 | 0 | 0 | 1 |
+| **Kota Palu** | **11** (10 general, 1 puskesmas) | **12** | **4** | **12** |
+| Outside Kota Palu (within 25 km) | 2: RSUD Kalelota, RSUD Tora Belo | | | |
+
+- **The two layers agree on the city total of general hospitals (10 vs 12) but not on their placement.** OSM
+  concentrates them in Palu Timur (5 vs 2) and has none in Tatanga, Palu Utara or Palu Selatan (BPS 2, 1 and 3).
+- **Most puskesmas are absent from the OSM layer by design.** The cleaning rule keeps hospital-tagged features.
+- **Neither source gives functional status after the earthquake.** Bed capacity is an assumption in the
+  sensitivity grid.
+- **One caveat on the placement:** a hospital near a kecamatan border may sit in a different kecamatan on the BPS
+  map. Only the counts above come from code.
 
 **Hazard-only prior: rule fixed before any comparison**
 - **Inputs:** NOAA NCEI runup records of the event and the OSM coastline (today's map). d is the building's distance
@@ -425,9 +495,20 @@ User decisions of 2026-12-05. Everything below was committed before the first en
 - **Mas et al. built their depth surface by interpolating survey points,** the same idea as Option A.
 - **Their satellite-based curves show damage at zero depth,** i.e. earthquake and liquefaction damage that a
   tsunami-only prior cannot capture by construction.
-- **Proposed, not downloaded:** an open DEM for depth = runup height − ground elevation, e.g. Copernicus GLO-30 (30 m;
-  free under the Copernicus DEM licence with attribution, terms to be verified before download), or NASADEM / SRTM
-  (public domain) as the fallback.
+- **Copernicus GLO-30 DEM: approved 2026-12-06 as a hazard-prior SENSITIVITY variant only.** The committed primary
+  prior (Option A above) is unchanged.
+  - **Variant:** depth = runup height H − ground elevation (instead of the distance taper).
+  - **Data:** one tile, `Copernicus_DSM_COG_10_S01_00_E119_00_DEM` (13.9 MB by HEAD request), which covers the
+    whole Palu xBD footprint. It is listed in the manifest as "awaits download approval" and has **not** been
+    downloaded.
+  - **Licence and attribution:** free licence. Any figure or table that uses it carries "© DLR e.V. 2010-2014 and ©
+    Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights
+    reserved". For derived products, the "produced using Copernicus WorldDEM-30" wording is checked against the
+    licence text before publication. Cite doi:10.5270/ESA-c5d3d65.
+  - **Known bias:** GLO-30 is a **surface** model (rooftops, trees), not bare ground. Elevations are too high in
+    built-up and vegetated areas, so the variant's depth is biased **low** exactly where the buildings are. The bias
+    is stated with every result of the variant.
+  - **Fallback:** NASADEM / SRTM (public domain), also a surface model.
 
 **Network and facilities**
 - **Roads:** the OSM drive network refetched over the hull of buildings + hospitals + 2 km (today's map, not
