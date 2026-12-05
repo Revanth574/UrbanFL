@@ -1,6 +1,7 @@
 """Saving class probabilities must leave every prediction exactly as it was (the exact-match rerun check relies on it)."""
 
 import numpy as np
+import pytest
 import torch
 
 from src.fl.models import MLPHead
@@ -41,9 +42,29 @@ def test_run_fl_returns_probabilities_without_changing_predictions():
         assert res["test_predictions"][c.name]["y_pred"] == ref.tolist()
 
 
-def test_probabilities_round_trip(tmp_path):
+def test_probabilities_go_outside_the_repo_and_load_through_the_metrics_record(tmp_path):
+    import json
+    from src.fl.probs import STORE_KEY, store_records
+    repo, store = tmp_path / "repo", tmp_path / "data"
+    run_dir = repo / "results" / "exp" / "run_seed0"
+    run_dir.mkdir(parents=True)
     p = {"a/own_test": np.random.default_rng(0).random((5, 9)), "heldout": np.zeros((0, 9))}
-    path = save_probabilities(tmp_path / "x" / "probabilities.npz", p)
-    back = load_probabilities(path)
+    rec = save_probabilities(run_dir / "probabilities.npz", p, root=store, repo=repo)
+    assert not (run_dir / "probabilities.npz").exists()                       # nothing written in the repo
+    ext = store / "results_npz" / "results" / "exp" / "run_seed0" / f"probabilities.{rec['sha256'][:12]}.npz"
+    assert rec["path"] == str(ext) and ext.exists() and rec["logical"] == "results/exp/run_seed0/probabilities.npz"
+    assert store_records(p=rec) == {STORE_KEY: {"probabilities.npz": rec}}
+    (run_dir / "metrics.json").write_text(json.dumps({"metrics": store_records(p=rec)}), encoding="utf-8")
+    back = load_probabilities(run_dir / "probabilities.npz")
     assert back.keys() == p.keys() and back["a/own_test"].dtype == np.float32
     assert np.allclose(back["a/own_test"], p["a/own_test"].astype(np.float32)) and back["heldout"].shape == (0, 9)
+    assert save_probabilities(run_dir / "probabilities.npz", p, root=store, repo=repo)["path"] == rec["path"]
+    ext.write_bytes(ext.read_bytes() + b"x")                                  # tampered -> refused
+    with pytest.raises(ValueError, match="SHA-256"):
+        load_probabilities(run_dir / "probabilities.npz")
+
+
+def test_grandfathered_in_repo_probabilities_still_load(tmp_path):
+    path = tmp_path / "probabilities.npz"
+    np.savez_compressed(path, heldout=np.ones((2, 9), dtype=np.float32))
+    assert load_probabilities(path)["heldout"].shape == (2, 9)

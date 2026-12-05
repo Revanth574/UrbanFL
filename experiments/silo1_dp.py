@@ -43,7 +43,7 @@ from scipy import stats
 from experiments.silo1_baselines import EXPERIMENT_DIR as BASELINE_DIR
 from experiments.silo1_baselines import compute_metrics
 from experiments.silo1_embed_cache import require_single_cache, silo1_environment
-from src.fl.probs import save_probabilities
+from src.fl.probs import save_probabilities, store_records
 from experiments.silo1_fl import COMMON as FL_COMMON
 from experiments.silo1_fl import EXPERIMENT_DIR as FL_DIR
 from experiments.silo1_fl import SWEEP_DIR as FL_SWEEP_DIR
@@ -96,8 +96,8 @@ def run_one(run_dir: Path, part, cfg: dict, lr: float, seed: int, device: str, g
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "predictions_final.json").write_text(json.dumps(res["final_test_predictions"]), encoding="utf-8")
     (run_dir / "predictions_selected.json").write_text(json.dumps(res["test_predictions"]), encoding="utf-8")
-    save_probabilities(run_dir / "probabilities_final.npz", res["final_test_probabilities"])
-    save_probabilities(run_dir / "probabilities_selected.npz", res["test_probabilities"])
+    prob_store = store_records(f=save_probabilities(run_dir / "probabilities_final.npz", res["final_test_probabilities"]),
+                               s=save_probabilities(run_dir / "probabilities_selected.npz", res["test_probabilities"]))
     sel = compute_metrics(res["test_predictions"])
     rounds = res["history"][1:]
     metrics = {
@@ -121,6 +121,7 @@ def run_one(run_dir: Path, part, cfg: dict, lr: float, seed: int, device: str, g
                "total_model_bytes": res["total_bytes"]},
         "history": res["history"],
         "training_git": git,
+        **prob_store,
     }
     write_metrics(run_dir / "metrics.json", metrics, seed=seed,
                   config={"method": "client-level DP-FedAvg (McMahan et al. 2018)", **cfg, "rounds": ROUNDS,

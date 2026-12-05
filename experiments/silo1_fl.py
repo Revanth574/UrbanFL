@@ -41,7 +41,7 @@ from experiments.silo1_baselines import CONFIG as BASELINE_CONFIG
 from experiments.silo1_baselines import EXPERIMENT_DIR as BASELINE_DIR
 from experiments.silo1_baselines import client_arrays, compute_metrics
 from experiments.silo1_embed_cache import require_single_cache, silo1_environment
-from src.fl.probs import predict_with_probs, save_probabilities
+from src.fl.probs import predict_with_probs, save_probabilities, store_records
 from src.fl.algorithms import local_train
 from src.fl.models import MLPHead, class_weights_from_counts
 from src.fl.partition import LABELS, load_partition
@@ -95,7 +95,7 @@ def run_one(run_dir: Path, part, cfg: dict, lr: float, seed: int, device: str, t
 
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "predictions.json").write_text(json.dumps(res["test_predictions"]), encoding="utf-8")
-    save_probabilities(run_dir / "probabilities.npz", res["test_probabilities"])
+    prob_rec = save_probabilities(run_dir / "probabilities.npz", res["test_probabilities"])
     torch.save(res["best_state"], run_dir / "checkpoint.pt")      # git-ignored; consumed by --finetune
     metrics = {
         **compute_metrics(res["test_predictions"]),
@@ -106,6 +106,7 @@ def run_one(run_dir: Path, part, cfg: dict, lr: float, seed: int, device: str, t
                "federated_label_counts": label_counts.tolist()},
         "history": res["history"],
         "training_git": training_git,
+        **store_records(p=prob_rec),
     }
     write_metrics(run_dir / "metrics.json", metrics, seed=seed,
                   config={**COMMON, **cfg, "lr": lr, "device": device, "labels": list(LABELS),
@@ -205,8 +206,8 @@ def finetune(seed: int, device: str, git: dict) -> None:
         run_dir = EXPERIMENT_DIR / f"ft{k}_{FT_BASE}_seed{seed}"
         run_dir.mkdir(parents=True, exist_ok=True)
         (run_dir / "predictions.json").write_text(json.dumps(predictions), encoding="utf-8")
-        save_probabilities(run_dir / "probabilities.npz", probs)
-        metrics = {**compute_metrics(predictions),
+        prob_rec = save_probabilities(run_dir / "probabilities.npz", probs)
+        metrics = {**compute_metrics(predictions), **store_records(p=prob_rec),
                    "ft": {"max_epochs": k, "chosen": chosen,
                           "n_clients_fine_tuned": int(sum(v["epoch"] > 0 for v in chosen.values())),
                           "fed_val_loss_after_selection": float((sel * n_val).sum() / n_val.sum()),

@@ -1,6 +1,6 @@
 # Record-level DP-SGD for Silo 1: design (plan only, not run)
 
-Status, 2026-12-05: **design for review. No code and no runs yet.**
+Status, 2026-12-06: **design approved (section 7). No DP-SGD code and no runs yet.**
 Revised 2026-12-05 (user decision):
 - the grid is framed by **target ε** and the accountant sets σ;
 - learning-rate tuning on non-private runs is stated as outside the guarantee.
@@ -63,10 +63,10 @@ tweets**, the natural unit for the people who wrote them, inside each agency's o
   unchanged. That tuning reads the same private training and validation data, so **it is outside the (ε, δ)
   guarantee**. Every DP result states this. No lr is re-tuned on DP runs.
 - **Clip C:** fixed to the two pre-registered values below; it is not tuned on DP results.
-- **Class weights:** the non-private runs use label counts, which are data-dependent.
-  - **Primary design:** **uniform** class weights for the DP runs, which keeps them inside the guarantee.
-  - **Variant:** weights from Gaussian-noised label counts, whose cost is added to the same accountant. It is
-    reported only if it changes conclusions.
+- **Class weights:** the non-private runs use label counts, which are data-dependent. The DP runs use **uniform**
+  class weights, which keeps them inside the guarantee. The noisy-counts variant was dropped (decision of
+  2026-12-06). Because uniform weights alone change utility, a non-private baseline with the same uniform weights is
+  added (section 4), so the cost of privacy is not confounded with the cost of dropping the class weights.
 - **Checkpoint selection on validation loss:** it reads private validation data. The **final-round model** is the
   primary result, as in the client-level DP section; the validation-selected checkpoint is secondary and marked
   outside ε.
@@ -78,8 +78,14 @@ tweets**, the natural unit for the people who wrote them, inside each agency's o
 - **Methods:**
   - DP-FedAvg-SGD: record-level, all 10 clients, E = 1, the same rounds as non-private FedAvg.
   - DP local-only: each client alone, same mechanism.
-  - DP centralized: pooled data, one accountant, q = B / n_pooled.
-  - All are compared against their non-private counterparts.
+  - **DP centralized, as a reference:** pooled data, one accountant, q = B / n_pooled, at the **same targets
+    ε* ∈ {1, 3, 8}**. It is the record-level privacy cost without federation. Pooling is the arrangement federation
+    avoids, so it is a reference, not a deployable option.
+  - **Non-private baselines with uniform class weights:** FedAvg, local-only and centralized, trained exactly like the
+    DP runs (uniform weights, final-round model, same lr, B and rounds) but without clipping or noise. They are the
+    direct comparison for every DP run.
+  - The existing count-weighted non-private runs are reported alongside, so the effect of the weights is visible
+    separately.
 - **Grid:**
   - target ε* ∈ {1, 3, 8} at δ = 1e-5, with σ_c set by the accountant per client (section 2);
   - C ∈ {0.1, 1.0};
@@ -91,7 +97,8 @@ tweets**, the natural unit for the people who wrote them, inside each agency's o
   - σ_c per client and the steps T_c;
   - pooled macro-F1 (primary) and client-mean D4 (secondary), mean ± std over seeds;
   - the fraction of per-sample gradients clipped;
-  - paired differences against the non-private run.
+  - paired differences against the non-private uniform-weight run of the same method (primary) and against the
+    count-weighted non-private run (secondary).
 - **Privacy-utility figure:** pooled macro-F1 at ε* = 1, 3, 8, with a reference line for the client-level DP results.
 - **Unseen-disaster test:** the ε* = 8 configuration is re-run leave-one-event-out, as for the non-private models.
   - C is chosen by pooled macro-F1 at ε* = 8. That choice is outside the guarantee and is stated.
@@ -115,14 +122,23 @@ tweets**, the natural unit for the people who wrote them, inside each agency's o
 - **Order:** it runs after phase B's heavy jobs, one job at a time.
 - **Sequence:** (1) code and tests; (2) a smoke run on one seed; (3) the grid; (4) the paper subsection under
   Silo 1.
+- **Precondition, done 2026-12-06:** every Silo 1 `.npz` writer stores outside the repo
+  (`<URBANFL_DATA>/results_npz/...`, content-addressed). The path and SHA-256 go into the run's `metrics.json` under
+  `probabilities_store`; see `src/fl/probs.py`. No new Silo 1 run adds binaries to git.
 
-## 7. Open choices for review
+## 7. Choices (approved 2026-12-06)
 
-1. Uniform class weights (primary) vs noisy counts, as above.
-2. Whether to also run **user-level** DP (one Twitter user's tweets as the unit). Tweet author IDs are not in the
-   labelled set, so this is likely infeasible; proposed: no.
-3. Whether to combine record-level with client-level DP in one run (both guarantees at once). Proposed: no, report
-   them separately.
-4. One σ per client calibrated to the common target ε* (as above; small clients get more noise per step), or one
-   shared σ for all clients set by the client that needs the most noise (every client's ε then lies at or below ε*,
-   and the headline is the max). Proposed: per-client σ, so every client spends the same budget.
+1. **Uniform class weights**, primary and only. The noisy-counts variant is dropped, and a non-private
+   uniform-weight baseline is added (sections 3 and 4).
+2. **No user-level DP.** Tweet author IDs are not in the labelled set (see the limitation below).
+3. **Record-level and client-level DP are reported separately**, not combined in one run.
+4. **Per-client σ** calibrated to the common target ε*, so every client spends the same budget.
+
+## 8. Limitations (stated in the paper)
+
+- **The unit is one tweet, not one person.** The labelled set has no author IDs, so a user who posted several tweets
+  in one event is not protected as a unit. Their combined contribution is protected only by group privacy, whose
+  guarantee degrades with the number of tweets (roughly k·ε for k tweets, with a correspondingly larger δ).
+  User-level DP would need author IDs, which this dataset does not provide.
+- **Data-dependent tuning:** the lr and the clip C are tuned outside the guarantee (section 3).
+- **Client sizes:** the n_c are treated as public.

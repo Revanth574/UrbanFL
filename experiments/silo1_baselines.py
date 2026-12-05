@@ -37,7 +37,7 @@ import numpy as np
 import torch
 
 from experiments.silo1_embed_cache import load_embeddings, require_single_cache, silo1_environment
-from src.fl.probs import predict_with_probs, save_probabilities
+from src.fl.probs import predict_with_probs, save_probabilities, store_records
 from src.fl.models import MLPHead, class_weights
 from src.fl.partition import LABEL_SHORT, LABELS, load_partition
 from src.fl.runner import ClientData, client_generator, evaluate, run_fl
@@ -210,9 +210,8 @@ def execute(method: str, part, seed: int, device: str, lr: float | None, run_dir
     runtime = time.perf_counter() - t0
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "predictions.json").write_text(json.dumps(predictions), encoding="utf-8")
-    if probs:
-        save_probabilities(run_dir / "probabilities.npz", probs)
-    metrics = {**compute_metrics(predictions), "training": info, "training_git": training_git,
+    prob_store = store_records(p=save_probabilities(run_dir / "probabilities.npz", probs)) if probs else {}
+    metrics = {**compute_metrics(predictions), "training": info, "training_git": training_git, **prob_store,
                "probabilities_file": "probabilities.npz (test, per client, LABELS order)" if probs else
                                      "none: constant predictor without class probabilities"}
     write_metrics(run_dir / "metrics.json", metrics, seed=seed,
