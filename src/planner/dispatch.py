@@ -16,6 +16,9 @@ takes the next planned visit. If the zone still has an untreated patient it pick
 nearest hospital with a free bed, and is free again after handover_min. If the zone is empty the trip is wasted and the
 ambulance is free at the zone. No hospital bed left -> the patient stays untreated and the ambulance is free at the
 zone. Execution stops when the plan is exhausted; patients never reached are untreated.
+
+CLOSED LOOP (closed_loop(), rules fixed 2026-12-06 in docs/SILO3_V2_PLAN.md): no visit list; teams re-task on
+continuous beliefs that become observations when a zone is visited. The open loop above is kept as an ablation.
 """
 
 from __future__ import annotations
@@ -140,6 +143,80 @@ def execute(order: list[int], patients: np.ndarray, tt: np.ndarray, lay: Layout,
         heapq.heappush(fleet, (t_treat + handover_min, amb, int(hospitals[h])))
     return {"n_patients": int(np.sum(patients)), "treatment_min": np.sort(np.array(treated)),
             "wasted_trips": wasted, "no_bed": no_bed, "unreachable_visits": unreachable,
+            "first_visit_min": first_visit, "zones_with_demand": np.flatnonzero(np.asarray(patients) > 0)}
+
+
+ARRIVE, FREE = 0, 1                       # event kinds; at equal times arrivals (new information) come first
+
+
+def closed_loop(expected: np.ndarray, patients: np.ndarray, tt: np.ndarray, tt_belief: np.ndarray, lay: Layout,
+                beds: np.ndarray, fleet_size: int, on_scene_min: float, handover_min: float,
+                horizon_min: float = 72 * 60) -> dict:
+    """Closed-loop dispatch on one patient draw (rules: docs/SILO3_V2_PLAN.md, 'Closed-loop dispatch', 2026-12-06).
+
+    Beliefs are the input's continuous expected demand per zone (no rounding, no visit count). A free team takes the
+    zone with the highest  remaining belief / (believed minutes from its place + on_scene_min);  remaining belief =
+    (observed untreated count if the zone was visited, else expected demand) - teams already heading there. On arrival
+    the zone's true patients are revealed and one is handled by the existing rules (nearest hospital with a free bed
+    on the TRUE graph, handover); other zones are not updated. Travel always on the true graph (tt). A zone unreachable
+    on the true graph from the team's place, or with no reachable free bed, is dropped. Teams stop when no zone has a
+    remaining belief > 0 or at the horizon. Returns the same fields as execute() plus n_dispatches."""
+    nz = lay.n_zones
+    exp = np.clip(np.asarray(expected, dtype=np.float64), 0, None)
+    left = np.asarray(patients, dtype=np.int64).copy()
+    beds = np.asarray(beds, dtype=np.int64).copy()
+    hospitals = np.array([lay.hospital(k) for k in range(lay.n_hospitals)])
+    visited = np.zeros(nz, bool)
+    dropped = np.zeros(nz, bool)
+    enroute = np.zeros(nz, np.int64)
+    first_visit = np.full(nz, np.inf)
+    treated, wasted, no_bed, unreachable, dispatches = [], 0, 0, 0, 0
+    events = [(0.0, FREE, i, lay.base(i % lay.n_bases)) for i in range(fleet_size)]
+    heapq.heapify(events)
+    while events:
+        t, kind, amb, where = heapq.heappop(events)
+        if kind == ARRIVE:
+            z = where
+            enroute[z] -= 1
+            visited[z] = True
+            first_visit[z] = min(first_visit[z], t)
+            if left[z] <= 0:
+                wasted += 1
+                heapq.heappush(events, (t, FREE, amb, z))
+                continue
+            free = np.flatnonzero((beds > 0) & np.isfinite(tt[z, hospitals]))
+            if len(free) == 0:
+                no_bed += 1
+                dropped[z] = True
+                heapq.heappush(events, (t, FREE, amb, z))
+                continue
+            left[z] -= 1
+            h = free[np.argmin(tt[z, hospitals[free]])]
+            beds[h] -= 1
+            t_treat = t + on_scene_min + tt[z, hospitals[h]]
+            treated.append(t_treat)
+            heapq.heappush(events, (t_treat + handover_min, FREE, amb, int(hospitals[h])))
+            continue
+        if t >= horizon_min:                                    # FREE after the horizon: nothing more counts
+            continue
+        loc = where
+        while True:
+            remaining = np.where(visited, left, exp) - enroute
+            remaining[dropped] = 0.0
+            score = zone_priority(remaining, tt_belief[loc, :nz], on_scene_min)
+            z = int(np.argmax(score))
+            if not np.isfinite(score[z]):                       # nothing believed left anywhere reachable: stop
+                break
+            if not np.isfinite(tt[loc, z]):                     # cut off on the true graph: drop the zone, choose again
+                unreachable += 1
+                dropped[z] = True
+                continue
+            enroute[z] += 1
+            dispatches += 1
+            heapq.heappush(events, (t + tt[loc, z], ARRIVE, amb, z))
+            break
+    return {"n_patients": int(np.sum(patients)), "treatment_min": np.sort(np.array(treated)),
+            "wasted_trips": wasted, "no_bed": no_bed, "unreachable_visits": unreachable, "n_dispatches": dispatches,
             "first_visit_min": first_visit, "zones_with_demand": np.flatnonzero(np.asarray(patients) > 0)}
 
 

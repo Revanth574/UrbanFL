@@ -9,8 +9,9 @@ Per split seed (its test-pair buildings) and per sensitivity variant:
      (planning); travel matrices on the largest strongly connected component;
   4. inputs: oracle (true damage, all buildings), each Silo 2 method (its probabilities, detected buildings only),
      the hazard-only prior (Option A + Lahcene by default);
-  5. N_DRAWS seeded patient draws from the TRUE damage of ALL buildings (simulated); plans by priority / nearest-first
-     / random; execution; regret against the oracle priority plan on the same draw; equity measures.
+  5. N_DRAWS seeded patient draws from the TRUE damage of ALL buildings (simulated); open-loop plans by priority /
+     nearest-first / random, and the closed loop (re-tasking on revealed patients); regret against the same-loop oracle
+     on the same draw; equity measures.
 Conclusions are reported only where their sign holds across every variant (docs/SILO3_V2_PLAN.md).
 
     python -m experiments.silo3_plan --event palu-tsunami      -> results/silo3_plan/<event>/e2e/metrics.json
@@ -34,11 +35,12 @@ from src.planner.assumptions import SENSITIVE, Assumptions, as_record, fleet_siz
 from src.planner.demand import by_zone, grid_zones, hazus_rates, one_hot, realise_patients
 from src.planner.dispatch import Layout
 from src.planner.region import METHODS, load_region
-from src.planner.regret import EQUITY_KEYS, REGRET_KEYS, evaluate_plans
+from src.planner.regret import CLOSED, EQUITY_KEYS, REGRET_KEYS, evaluate_plans
 
 SEEDS = (0, 1, 2)
-N_DRAWS = 20
-RULES = ("priority", "nearest", "random")
+N_DRAWS = 200                              # same draws for every input and both loops (decision of 2026-12-06)
+RULES = ("priority", "nearest", "random", CLOSED)
+LOOPS = ("priority", CLOSED)                # open loop (ablation) and closed loop, each against its own oracle
 FAR_FACILITY_M = 500.0
 INPUTS = ("oracle", *METHODS, "hazard")
 OUTCOME_KEYS = ("untreated_24h", "untreated_72h", "mean_ttt_all_24h_min", "mean_ttt_all_72h_min",
@@ -161,12 +163,36 @@ def run_seed(ctx: Context, a: Assumptions, occupancy: str = "ghs", option: str =
                                 "equity": {k: mean(r["equity_per_draw"], k) for k in EQUITY_KEYS},
                                 "regret_per_draw": {k: [x[k] for x in r["regret_per_draw"]] for k in PRIMARY}}
     md_true = np.isin(reg.state, (2, 3))
-    return {"zones": nz, "fleet": fleet, "beds_total": int(beds.sum()), "hospitals": nh,
+    wet = depth > 0
+    hazard_stats = {"share_buildings_depth_gt0": float(wet.mean()),
+                    "share_major_destroyed_depth_gt0": float(wet[md_true].mean()) if md_true.any() else None,
+                    "share_no_damage_depth_gt0": float(wet[reg.state == 0].mean()) if (reg.state == 0).any() else None,
+                    "major_destroyed_mean_p_md_prior": float((hz[md_true, 2] + hz[md_true, 3]).mean()) if md_true.any() else None,
+                    "no_damage_mean_p_md_prior": float((hz[reg.state == 0, 2] + hz[reg.state == 0, 3]).mean())}
+    return {"zones": nz, "hazard_stats": hazard_stats, "fleet": fleet, "beds_total": int(beds.sum()), "hospitals": nh,
             "unreachable_place_pairs_true": int(np.isinf(tt_true).sum()),
             "expected_demand_total": {k: float(v.sum()) for k, v in expected.items()},
             "realised_patients_mean": float(np.mean([d.sum() for d in draws])),
             "hazard_prior_auc_major_destroyed": Z.auc(hz[:, 2] + hz[:, 3], md_true),
             "hazard_buildings_with_depth_gt0": int((depth > 0).sum()), "results": summ}
+
+
+def region_stats(ctx: Context) -> dict:
+    """Per-seed description of the region (decision of 2026-12-06): tiles, buildings, true damage, distance to the
+    coast overall and for major + destroyed buildings, and where the buildings lie relative to the runup records."""
+    reg = ctx.region
+    md = np.isin(reg.state, (2, 3))
+    q = lambda v: {"p10": float(np.percentile(v, 10)), "median": float(np.median(v)), "p90": float(np.percentile(v, 90))} \
+        if len(v) else None  # noqa: E731
+    tiles = sorted(set(reg.pair_id))
+    return {"tiles": len(tiles), "buildings": int(reg.n), "true_states": np.bincount(reg.state, minlength=4).tolist(),
+            "major_destroyed": int(md.sum()), "tiles_with_major_destroyed": len(set(np.asarray(reg.pair_id)[md])),
+            "d_coast_m_all": q(ctx.d_coast), "d_coast_m_major_destroyed": q(ctx.d_coast[md]),
+            "d_coast_m_no_damage": q(ctx.d_coast[reg.state == 0]),
+            "share_buildings_with_runup_within_5km": float(np.isfinite(ctx.H).mean()),
+            "share_major_destroyed_with_runup_within_5km": float(np.isfinite(ctx.H[md]).mean()) if md.any() else None,
+            "share_major_destroyed_beyond_L": float((ctx.d_coast[md] > ctx.L[md]).mean()) if md.any() else None,
+            "share_no_damage_beyond_L": float((ctx.d_coast[reg.state == 0] > ctx.L[reg.state == 0]).mean())}
 
 
 def variants(base: Assumptions) -> list[tuple[str, dict]]:
@@ -192,6 +218,7 @@ def compare(per_seed: dict, a: str, b: str, rule: str = "priority") -> dict:
             if pairs:
                 diffs.append(float(np.mean(pairs)))
         out[k] = {"mean": float(np.mean(diffs)) if diffs else None,
+                  "sd_over_seeds": float(np.std(diffs, ddof=1)) if len(diffs) > 1 else None,
                   "per_seed": diffs, "sign": None if not diffs else int(np.sign(round(float(np.mean(diffs)), 9)))}
     return out
 
@@ -213,23 +240,27 @@ def main() -> None:
         per_seed = {s: run_seed(ctxs[s], kw["a"], kw.get("occupancy", "ghs"), kw.get("option", "A"),
                                 kw.get("curve", "lahcene")) for s in a.seeds}
         runs[vname] = {"per_seed": per_seed,
-                       "comparisons": {f"{x}_vs_{y}": compare(per_seed, x, y) for x, y in COMPARISONS}}
+                       "comparisons": {loop: {f"{x}_vs_{y}": compare(per_seed, x, y, loop) for x, y in COMPARISONS}
+                                       for loop in LOOPS}}
         print(f"  {vname}: done", flush=True)
     robust = {}
-    for cname in runs["default"]["comparisons"]:
-        for k in PRIMARY:
-            signs = {v: runs[v]["comparisons"][cname][k]["sign"] for v in runs}
-            d = signs["default"]
-            robust[f"{cname}/{k}"] = {"default_sign": d, "default_mean": runs["default"]["comparisons"][cname][k]["mean"],
-                                      "holds_in_all_variants": d not in (None, 0) and all(s == d for s in signs.values()),
-                                      "variants_disagreeing": sorted(v for v, s in signs.items() if s != d)}
+    for loop in LOOPS:
+        for cname in runs["default"]["comparisons"][loop]:
+            for k in PRIMARY:
+                signs = {v: runs[v]["comparisons"][loop][cname][k]["sign"] for v in runs}
+                d = signs["default"]
+                dc = runs["default"]["comparisons"][loop][cname][k]
+                robust[f"{loop}/{cname}/{k}"] = {"default_sign": d, "default_mean": dc["mean"],
+                                                 "default_sd_over_seeds": dc["sd_over_seeds"],
+                                                 "holds_in_all_variants": d not in (None, 0) and all(s == d for s in signs.values()),
+                                                 "variants_disagreeing": sorted(v for v, s in signs.items() if s != d)}
     for v in runs:                                  # drop per-draw lists outside the default to keep the JSON small
         if v != "default":
             for r in runs[v]["per_seed"].values():
                 for inp in r["results"].values():
                     for rr in inp.values():
                         rr.pop("regret_per_draw", None)
-    ctx_info = {s: {"region": c.region.dropped, "detected": {m: int(c.region.detected[m].sum()) for m in METHODS},
+    ctx_info = {s: {"region_stats": region_stats(c), "region": c.region.dropped, "detected": {m: int(c.region.detected[m].sum()) for m in METHODS},
                     "true_states": np.bincount(c.region.state, minlength=4).tolist(), "occupancy": c.occ_info,
                     "lscc_nodes": int(len(c.lscc)), "graph_nodes": int(c.net.n_nodes),
                     "far_facilities": c.far_facilities, "hospital_cleaning": c.hosp.cleaning, "runups": c.runups}
@@ -243,7 +274,8 @@ def main() -> None:
                    "assumptions_default": as_record(base), "training_git": git},
                   seed=0, config={"event": a.event, "seeds": a.seeds, "n_draws": N_DRAWS, "rules": RULES,
                                   "inputs": INPUTS, "comparisons": COMPARISONS, "primary_outcomes": PRIMARY,
-                                  "variants": [v for v, _ in variants(base)], "far_facility_m": FAR_FACILITY_M},
+                                  "variants": [v for v, _ in variants(base)], "far_facility_m": FAR_FACILITY_M,
+                                  "loops": LOOPS},
                   split_sizes={f"seed{s}": c.region.n for s, c in ctxs.items()}, runtime_s=time.perf_counter() - t0)
     print(f"wrote {out / 'metrics.json'}")
 
