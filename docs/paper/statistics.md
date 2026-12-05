@@ -2,65 +2,68 @@
 
 # Statistical comparisons (Silo 1 and Silo 2 drafts)
 
-This file lists every inferential comparison in the two drafts: 40 comparisons in
-9 families.
+This page lists every inferential comparison in the two drafts: 40 comparisons in
+9 families. The wording rules are in `docs/paper/STATS_RULES.md`.
 
-- **Families** are the drafts' tables. Holm–Bonferroni is applied within each family, which is primary. It is also
-  applied across all rows, which is stricter. The two unseen-event designs (shared lr and per-fold lr) share their
-  FedAvg − local-only rows, so the all-rows correction counts those rows twice and is conservative.
+- **Significant:** Holm–Bonferroni p across all 40 rows below 0.05. That holds for
+  9 rows.
+- **Significant within its family, not after correction across all comparisons:** within-family Holm p below 0.05
+  but Holm p across all rows of at least 0.05. That holds for 7 rows:
+  S1 unseen events (shared lr): D4 macro-F1 over held-out events: FedAvg E=1 − local-only; S1 unseen events (shared lr): D4 macro-F1 over held-out events: FedAvg E=1 − centralized; S1 unseen events (shared lr): D4 macro-F1 over held-out events: centralized − local-only; S1 unseen events (per-fold lr): pooled macro-F1 over seeds: FedAvg E=1 − centralized; S1 unseen events (per-fold lr): D4 macro-F1 over held-out events: FedAvg E=1 − local-only; S1 unseen events (per-fold lr): D4 macro-F1 over held-out events: FedAvg E=1 − centralized; S1 unseen events (per-fold lr): D4 macro-F1 over held-out events: centralized − local-only.
+- **Descriptive:** the Silo 2 held-out row is one event. Its p appears only in this table, counts toward the
+  correction and is never used in text.
+- **95% CI:** t-based, mean ± t(0.975, n − 1) · sd / √n of the paired differences. For the over-events rows it is
+  computed over the 10 events (the test there is Wilcoxon).
 - **Tests:**
-  - Over seeds: paired t, with n = 5 seeds for Silo 1 and 3 seeds for Silo 2.
-  - Over held-out Silo 1 events: Wilcoxon exact signed-rank, n = 10 events. The draft's wins/losses counts are the
-    sign pattern behind it.
-- **Sources:** raw p comes from the summary JSON where one is stored. The Silo 2 held-out row is computed here from
-  the per-run metrics at the freeze tag.
+  - Over seeds: paired t, with 5 seeds for Silo 1 and 3 seeds for Silo 2.
+  - Over held-out Silo 1 events: Wilcoxon exact signed-rank, 10 events.
+- **Sources:** raw p comes from the summary JSON where one is stored. The Silo 2 held-out row is computed from the
+  per-run metrics at the freeze tag.
+- **Overlap:** the shared-lr and per-fold-lr unseen designs share their FedAvg − local-only rows, so the
+  across-all correction counts those twice and is conservative.
 
-Comparisons with raw p < 0.05 but Holm p ≥ 0.05:
-- Within family: 9 (S2 localisation: pooled test F1: FedAvg − local-only; S2 localisation: pooled test F1: FedAvg+FT − centralized; S2 localisation: pooled test F1 excl. socal-fire (sensitivity): FedAvg+FT − centralized; S2 localisation: held-out event F1: FedAvg+FT − FedAvg; S2 localisation: held-out event F1: FedAvg+FT − local-only; S2 localisation: held-out event F1: FedAvg+FT − centralized; S2 damage: xView2 score: FedAvg − centralized; S2 damage: xView2 score: local-only − centralized; S2 damage: xView2 score: FedAvg+FT − centralized).
-- Across all rows: 18.
-
-| Family | Comparison | Test | n | Mean diff. | p (raw) | p (Holm, family) | < 0.05 | p (Holm, all rows) | < 0.05 | Note |
-|---|---|---|---|---|---|---|---|---|---|---|
-| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − local-only | paired t | 5 seeds | +0.049 | < 0.001 | 0.001 | yes | 0.015 | yes |  |
-| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − centralized | paired t | 5 seeds | -0.002 | 0.532 | 0.793 | no | 1.000 | no |  |
-| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − local-only (AdamW) | paired t | 5 seeds | +0.033 | < 0.001 | < 0.001 | yes | 0.002 | yes |  |
-| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − centralized (AdamW) | paired t | 5 seeds | -0.002 | 0.396 | 0.793 | no | 1.000 | no |  |
-| S1 unseen events (shared lr): pooled macro-F1 over seeds | FedAvg E=1 − local-only | paired t | 5 seeds | +0.160 | < 0.001 | < 0.001 | yes | < 0.001 | yes |  |
-| S1 unseen events (shared lr): pooled macro-F1 over seeds | FedAvg E=1 − centralized | paired t | 5 seeds | +0.007 | < 0.001 | < 0.001 | yes | 0.032 | yes |  |
-| S1 unseen events (shared lr): pooled macro-F1 over seeds | centralized − local-only | paired t | 5 seeds | +0.154 | < 0.001 | < 0.001 | yes | < 0.001 | yes |  |
-| S1 unseen events (shared lr): D4 macro-F1 over held-out events | FedAvg E=1 − local-only | Wilcoxon exact | 10 events | +0.137 | 0.002 | 0.006 | yes | 0.061 | no | 10/0 wins/losses |
-| S1 unseen events (shared lr): D4 macro-F1 over held-out events | FedAvg E=1 − centralized | Wilcoxon exact | 10 events | +0.007 | 0.004 | 0.006 | yes | 0.094 | no | 9/1 wins/losses |
-| S1 unseen events (shared lr): D4 macro-F1 over held-out events | centralized − local-only | Wilcoxon exact | 10 events | +0.130 | 0.002 | 0.006 | yes | 0.061 | no | 10/0 wins/losses |
-| S1 unseen events (per-fold lr): pooled macro-F1 over seeds | FedAvg E=1 − local-only | paired t | 5 seeds | +0.160 | < 0.001 | < 0.001 | yes | < 0.001 | yes |  |
-| S1 unseen events (per-fold lr): pooled macro-F1 over seeds | FedAvg E=1 − centralized | paired t | 5 seeds | +0.012 | 0.005 | 0.005 | yes | 0.105 | no |  |
-| S1 unseen events (per-fold lr): pooled macro-F1 over seeds | centralized − local-only | paired t | 5 seeds | +0.148 | < 0.001 | < 0.001 | yes | < 0.001 | yes |  |
-| S1 unseen events (per-fold lr): D4 macro-F1 over held-out events | FedAvg E=1 − local-only | Wilcoxon exact | 10 events | +0.137 | 0.002 | 0.006 | yes | 0.061 | no | 10/0 wins/losses |
-| S1 unseen events (per-fold lr): D4 macro-F1 over held-out events | FedAvg E=1 − centralized | Wilcoxon exact | 10 events | +0.010 | 0.002 | 0.006 | yes | 0.061 | no | 10/0 wins/losses |
-| S1 unseen events (per-fold lr): D4 macro-F1 over held-out events | centralized − local-only | Wilcoxon exact | 10 events | +0.127 | 0.002 | 0.006 | yes | 0.061 | no | 10/0 wins/losses |
-| S2 localisation: pooled test F1 | FedAvg − local-only | paired t | 3 seeds | -0.014 | 0.048 | 0.288 | no | 0.721 | no |  |
-| S2 localisation: pooled test F1 | FedAvg − centralized | paired t | 3 seeds | +0.006 | 0.470 | 0.470 | no | 1.000 | no |  |
-| S2 localisation: pooled test F1 | centralized − local-only | paired t | 3 seeds | -0.020 | 0.072 | 0.288 | no | 0.776 | no |  |
-| S2 localisation: pooled test F1 | FedAvg+FT − FedAvg | paired t | 3 seeds | +0.020 | 0.063 | 0.288 | no | 0.776 | no |  |
-| S2 localisation: pooled test F1 | FedAvg+FT − local-only | paired t | 3 seeds | +0.006 | 0.104 | 0.288 | no | 0.832 | no |  |
-| S2 localisation: pooled test F1 | FedAvg+FT − centralized | paired t | 3 seeds | +0.026 | 0.049 | 0.288 | no | 0.721 | no |  |
-| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg − local-only | paired t | 3 seeds | -0.017 | 0.060 | 0.299 | no | 0.776 | no |  |
-| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg − centralized | paired t | 3 seeds | +0.004 | 0.541 | 0.541 | no | 1.000 | no |  |
-| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | centralized − local-only | paired t | 3 seeds | -0.022 | 0.080 | 0.299 | no | 0.776 | no |  |
-| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg+FT − FedAvg | paired t | 3 seeds | +0.021 | 0.062 | 0.299 | no | 0.776 | no |  |
-| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg+FT − local-only | paired t | 3 seeds | +0.003 | 0.265 | 0.529 | no | 1.000 | no |  |
-| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg+FT − centralized | paired t | 3 seeds | +0.025 | 0.041 | 0.243 | no | 0.649 | no |  |
-| S2 localisation: held-out event F1 | FedAvg − local-only | paired t | 3 seeds | +0.286 | 0.003 | 0.017 | yes | 0.087 | no | one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
-| S2 localisation: held-out event F1 | FedAvg − centralized | paired t | 3 seeds | +0.006 | 0.609 | 0.609 | no | 1.000 | no | one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
-| S2 localisation: held-out event F1 | centralized − local-only | paired t | 3 seeds | +0.280 | 0.002 | 0.015 | yes | 0.064 | no | one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
-| S2 localisation: held-out event F1 | FedAvg+FT − FedAvg | paired t | 3 seeds | -0.088 | 0.028 | 0.060 | no | 0.524 | no | one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
-| S2 localisation: held-out event F1 | FedAvg+FT − local-only | paired t | 3 seeds | +0.199 | 0.015 | 0.060 | no | 0.329 | no | one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
-| S2 localisation: held-out event F1 | FedAvg+FT − centralized | paired t | 3 seeds | -0.081 | 0.017 | 0.060 | no | 0.359 | no | one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
-| S2 damage: xView2 score | FedAvg − local-only | paired t | 3 seeds | -0.325 | 0.001 | 0.005 | yes | 0.034 | yes |  |
-| S2 damage: xView2 score | FedAvg − centralized | paired t | 3 seeds | -0.180 | 0.019 | 0.077 | no | 0.384 | no |  |
-| S2 damage: xView2 score | local-only − centralized | paired t | 3 seeds | +0.145 | 0.038 | 0.108 | no | 0.648 | no |  |
-| S2 damage: xView2 score | FedAvg+FT − FedAvg | paired t | 3 seeds | +0.328 | < 0.001 | 0.002 | yes | 0.009 | yes |  |
-| S2 damage: xView2 score | FedAvg+FT − local-only | paired t | 3 seeds | +0.003 | 0.657 | 0.657 | no | 1.000 | no |  |
-| S2 damage: xView2 score | FedAvg+FT − centralized | paired t | 3 seeds | +0.149 | 0.036 | 0.108 | no | 0.648 | no |  |
+| Family | Comparison | Test | n | Mean diff. | 95% CI | p (raw) | p (Holm, all) | Verdict | Note |
+|---|---|---|---|---|---|---|---|---|---|
+| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − local-only | paired t | 5 seeds | +0.049 | [+0.036, +0.062] | < 0.001 | 0.015 | significant |  |
+| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − centralized | paired t | 5 seeds | -0.002 | [-0.008, +0.005] | 0.532 | 1.000 | not significant |  |
+| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − local-only (AdamW) | paired t | 5 seeds | +0.033 | [+0.028, +0.038] | < 0.001 | 0.002 | significant |  |
+| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − centralized (AdamW) | paired t | 5 seeds | -0.002 | [-0.008, +0.004] | 0.396 | 1.000 | not significant |  |
+| S1 unseen events (shared lr): pooled macro-F1 over seeds | FedAvg E=1 − local-only | paired t | 5 seeds | +0.160 | [+0.150, +0.171] | < 0.001 | < 0.001 | significant |  |
+| S1 unseen events (shared lr): pooled macro-F1 over seeds | FedAvg E=1 − centralized | paired t | 5 seeds | +0.007 | [+0.004, +0.009] | < 0.001 | 0.032 | significant |  |
+| S1 unseen events (shared lr): pooled macro-F1 over seeds | centralized − local-only | paired t | 5 seeds | +0.154 | [+0.144, +0.164] | < 0.001 | < 0.001 | significant |  |
+| S1 unseen events (shared lr): D4 macro-F1 over held-out events | FedAvg E=1 − local-only | Wilcoxon exact | 10 events | +0.137 | [+0.111, +0.163] | 0.002 | 0.061 | significant within its family, not after correction across all comparisons | 10/0 wins/losses |
+| S1 unseen events (shared lr): D4 macro-F1 over held-out events | FedAvg E=1 − centralized | Wilcoxon exact | 10 events | +0.007 | [+0.000, +0.014] | 0.004 | 0.094 | significant within its family, not after correction across all comparisons | 9/1 wins/losses |
+| S1 unseen events (shared lr): D4 macro-F1 over held-out events | centralized − local-only | Wilcoxon exact | 10 events | +0.130 | [+0.106, +0.154] | 0.002 | 0.061 | significant within its family, not after correction across all comparisons | 10/0 wins/losses |
+| S1 unseen events (per-fold lr): pooled macro-F1 over seeds | FedAvg E=1 − local-only | paired t | 5 seeds | +0.160 | [+0.150, +0.171] | < 0.001 | < 0.001 | significant |  |
+| S1 unseen events (per-fold lr): pooled macro-F1 over seeds | FedAvg E=1 − centralized | paired t | 5 seeds | +0.012 | [+0.006, +0.018] | 0.005 | 0.105 | significant within its family, not after correction across all comparisons |  |
+| S1 unseen events (per-fold lr): pooled macro-F1 over seeds | centralized − local-only | paired t | 5 seeds | +0.148 | [+0.137, +0.159] | < 0.001 | < 0.001 | significant |  |
+| S1 unseen events (per-fold lr): D4 macro-F1 over held-out events | FedAvg E=1 − local-only | Wilcoxon exact | 10 events | +0.137 | [+0.111, +0.163] | 0.002 | 0.061 | significant within its family, not after correction across all comparisons | 10/0 wins/losses |
+| S1 unseen events (per-fold lr): D4 macro-F1 over held-out events | FedAvg E=1 − centralized | Wilcoxon exact | 10 events | +0.010 | [+0.001, +0.019] | 0.002 | 0.061 | significant within its family, not after correction across all comparisons | 10/0 wins/losses |
+| S1 unseen events (per-fold lr): D4 macro-F1 over held-out events | centralized − local-only | Wilcoxon exact | 10 events | +0.127 | [+0.103, +0.151] | 0.002 | 0.061 | significant within its family, not after correction across all comparisons | 10/0 wins/losses |
+| S2 localisation: pooled test F1 | FedAvg − local-only | paired t | 3 seeds | -0.014 | [-0.028, -0.000] | 0.048 | 0.721 | not significant |  |
+| S2 localisation: pooled test F1 | FedAvg − centralized | paired t | 3 seeds | +0.006 | [-0.022, +0.033] | 0.470 | 1.000 | not significant |  |
+| S2 localisation: pooled test F1 | centralized − local-only | paired t | 3 seeds | -0.020 | [-0.044, +0.004] | 0.072 | 0.776 | not significant |  |
+| S2 localisation: pooled test F1 | FedAvg+FT − FedAvg | paired t | 3 seeds | +0.020 | [-0.003, +0.043] | 0.063 | 0.776 | not significant |  |
+| S2 localisation: pooled test F1 | FedAvg+FT − local-only | paired t | 3 seeds | +0.006 | [-0.003, +0.015] | 0.104 | 0.832 | not significant |  |
+| S2 localisation: pooled test F1 | FedAvg+FT − centralized | paired t | 3 seeds | +0.026 | [+0.000, +0.051] | 0.049 | 0.721 | not significant |  |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg − local-only | paired t | 3 seeds | -0.017 | [-0.036, +0.002] | 0.060 | 0.776 | not significant |  |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg − centralized | paired t | 3 seeds | +0.004 | [-0.022, +0.030] | 0.541 | 1.000 | not significant |  |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | centralized − local-only | paired t | 3 seeds | -0.022 | [-0.050, +0.006] | 0.080 | 0.776 | not significant |  |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg+FT − FedAvg | paired t | 3 seeds | +0.021 | [-0.003, +0.044] | 0.062 | 0.776 | not significant |  |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg+FT − local-only | paired t | 3 seeds | +0.003 | [-0.006, +0.012] | 0.265 | 1.000 | not significant |  |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg+FT − centralized | paired t | 3 seeds | +0.025 | [+0.003, +0.047] | 0.041 | 0.649 | not significant |  |
+| S2 localisation: held-out event F1 | FedAvg − local-only | paired t | 3 seeds | +0.286 | [+0.214, +0.359] | 0.003 | 0.087 | descriptive | descriptive: one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
+| S2 localisation: held-out event F1 | FedAvg − centralized | paired t | 3 seeds | +0.006 | [-0.040, +0.053] | 0.609 | 1.000 | descriptive | descriptive: one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
+| S2 localisation: held-out event F1 | centralized − local-only | paired t | 3 seeds | +0.280 | [+0.220, +0.340] | 0.002 | 0.064 | descriptive | descriptive: one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
+| S2 localisation: held-out event F1 | FedAvg+FT − FedAvg | paired t | 3 seeds | -0.088 | [-0.152, -0.024] | 0.028 | 0.524 | descriptive | descriptive: one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
+| S2 localisation: held-out event F1 | FedAvg+FT − local-only | paired t | 3 seeds | +0.199 | [+0.093, +0.304] | 0.015 | 0.329 | descriptive | descriptive: one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
+| S2 localisation: held-out event F1 | FedAvg+FT − centralized | paired t | 3 seeds | -0.081 | [-0.128, -0.035] | 0.017 | 0.359 | descriptive | descriptive: one held-out event (guatemala-volcano, 18 images); p reflects seed variation only; local-only = mean of the 9 client models |
+| S2 damage: xView2 score | FedAvg − local-only | paired t | 3 seeds | -0.325 | [-0.371, -0.279] | 0.001 | 0.034 | significant |  |
+| S2 damage: xView2 score | FedAvg − centralized | paired t | 3 seeds | -0.180 | [-0.288, -0.071] | 0.019 | 0.384 | not significant |  |
+| S2 damage: xView2 score | local-only − centralized | paired t | 3 seeds | +0.145 | [+0.020, +0.271] | 0.038 | 0.648 | not significant |  |
+| S2 damage: xView2 score | FedAvg+FT − FedAvg | paired t | 3 seeds | +0.328 | [+0.306, +0.351] | < 0.001 | 0.009 | significant |  |
+| S2 damage: xView2 score | FedAvg+FT − local-only | paired t | 3 seeds | +0.003 | [-0.025, +0.032] | 0.657 | 1.000 | not significant |  |
+| S2 damage: xView2 score | FedAvg+FT − centralized | paired t | 3 seeds | +0.149 | [+0.024, +0.274] | 0.036 | 0.648 | not significant |  |
 
 ## Claims that are descriptive only
 
@@ -72,4 +75,49 @@ Comparisons with raw p < 0.05 but Holm p ≥ 0.05:
 | S1 precision@k and lift (actionable, donation, per class) | ranking diagnostics; no test |
 | S1 operator metrics (triage recall/precision, 'missing' recall) | derived from the same predictions; no test |
 | S1 communication cost, FT clients fine-tuned, rerun-check counts, S2 lr edge check | bookkeeping; not inferential |
-| S2 held-out event localisation (FedAvg vs local-only and the rest) | a test is computed above at the user's request, but the unit is one event (18 images): p is over seeds only and says nothing about other events. Report as descriptive. |
+| S2 held-out event localisation (FedAvg vs local-only and the rest) | the unit is one event (18 images): a paired t over 3 seeds is listed in the table for completeness and counts toward the Holm correction, but it says nothing about other events; the text uses no p-value wording |
+
+## Supplement: within-family Holm
+
+| Family | Comparison | p (raw) | p (Holm, within family) | p (Holm, all) |
+|---|---|---|---|---|
+| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − local-only | < 0.001 | 0.001 | 0.015 |
+| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − centralized | 0.532 | 0.793 | 1.000 |
+| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − local-only (AdamW) | < 0.001 | < 0.001 | 0.002 |
+| S1 seen events: FedAvg E = 1 vs baselines | FedAvg E=1 − centralized (AdamW) | 0.396 | 0.793 | 1.000 |
+| S1 unseen events (shared lr): pooled macro-F1 over seeds | FedAvg E=1 − local-only | < 0.001 | < 0.001 | < 0.001 |
+| S1 unseen events (shared lr): pooled macro-F1 over seeds | FedAvg E=1 − centralized | < 0.001 | < 0.001 | 0.032 |
+| S1 unseen events (shared lr): pooled macro-F1 over seeds | centralized − local-only | < 0.001 | < 0.001 | < 0.001 |
+| S1 unseen events (shared lr): D4 macro-F1 over held-out events | FedAvg E=1 − local-only | 0.002 | 0.006 | 0.061 |
+| S1 unseen events (shared lr): D4 macro-F1 over held-out events | FedAvg E=1 − centralized | 0.004 | 0.006 | 0.094 |
+| S1 unseen events (shared lr): D4 macro-F1 over held-out events | centralized − local-only | 0.002 | 0.006 | 0.061 |
+| S1 unseen events (per-fold lr): pooled macro-F1 over seeds | FedAvg E=1 − local-only | < 0.001 | < 0.001 | < 0.001 |
+| S1 unseen events (per-fold lr): pooled macro-F1 over seeds | FedAvg E=1 − centralized | 0.005 | 0.005 | 0.105 |
+| S1 unseen events (per-fold lr): pooled macro-F1 over seeds | centralized − local-only | < 0.001 | < 0.001 | < 0.001 |
+| S1 unseen events (per-fold lr): D4 macro-F1 over held-out events | FedAvg E=1 − local-only | 0.002 | 0.006 | 0.061 |
+| S1 unseen events (per-fold lr): D4 macro-F1 over held-out events | FedAvg E=1 − centralized | 0.002 | 0.006 | 0.061 |
+| S1 unseen events (per-fold lr): D4 macro-F1 over held-out events | centralized − local-only | 0.002 | 0.006 | 0.061 |
+| S2 localisation: pooled test F1 | FedAvg − local-only | 0.048 | 0.288 | 0.721 |
+| S2 localisation: pooled test F1 | FedAvg − centralized | 0.470 | 0.470 | 1.000 |
+| S2 localisation: pooled test F1 | centralized − local-only | 0.072 | 0.288 | 0.776 |
+| S2 localisation: pooled test F1 | FedAvg+FT − FedAvg | 0.063 | 0.288 | 0.776 |
+| S2 localisation: pooled test F1 | FedAvg+FT − local-only | 0.104 | 0.288 | 0.832 |
+| S2 localisation: pooled test F1 | FedAvg+FT − centralized | 0.049 | 0.288 | 0.721 |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg − local-only | 0.060 | 0.299 | 0.776 |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg − centralized | 0.541 | 0.541 | 1.000 |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | centralized − local-only | 0.080 | 0.299 | 0.776 |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg+FT − FedAvg | 0.062 | 0.299 | 0.776 |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg+FT − local-only | 0.265 | 0.529 | 1.000 |
+| S2 localisation: pooled test F1 excl. socal-fire (sensitivity) | FedAvg+FT − centralized | 0.041 | 0.243 | 0.649 |
+| S2 localisation: held-out event F1 | FedAvg − local-only | 0.003 | 0.017 | 0.087 |
+| S2 localisation: held-out event F1 | FedAvg − centralized | 0.609 | 0.609 | 1.000 |
+| S2 localisation: held-out event F1 | centralized − local-only | 0.002 | 0.015 | 0.064 |
+| S2 localisation: held-out event F1 | FedAvg+FT − FedAvg | 0.028 | 0.060 | 0.524 |
+| S2 localisation: held-out event F1 | FedAvg+FT − local-only | 0.015 | 0.060 | 0.329 |
+| S2 localisation: held-out event F1 | FedAvg+FT − centralized | 0.017 | 0.060 | 0.359 |
+| S2 damage: xView2 score | FedAvg − local-only | 0.001 | 0.005 | 0.034 |
+| S2 damage: xView2 score | FedAvg − centralized | 0.019 | 0.077 | 0.384 |
+| S2 damage: xView2 score | local-only − centralized | 0.038 | 0.108 | 0.648 |
+| S2 damage: xView2 score | FedAvg+FT − FedAvg | < 0.001 | 0.002 | 0.009 |
+| S2 damage: xView2 score | FedAvg+FT − local-only | 0.657 | 0.657 | 1.000 |
+| S2 damage: xView2 score | FedAvg+FT − centralized | 0.036 | 0.108 | 0.648 |

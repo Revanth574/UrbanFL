@@ -73,7 +73,7 @@ from experiments.silo1_fl import COMMON as FL_COMMON
 from experiments.silo1_fl import CONFIGS as FL_CONFIGS
 from experiments.silo1_fl import SWEEP_DIR as FL_SWEEP_DIR
 from src.fl.checkpoint import resolve_checkpoint_dir, save_atomic
-from src.fl.probs import predict_with_probs, save_probabilities
+from src.fl.probs import predict_with_probs, save_probabilities, store_records
 from src.fl.models import MLPHead, class_weights_from_counts
 from src.fl.partition import LABEL_SHORT, LABELS, load_partition
 from src.fl.runner import ClientData, run_fl
@@ -284,8 +284,8 @@ def run_local(part, data: dict, seed: int, lrs: dict, device: str, git: dict, ck
         "heldout_rows": {h: {"tweet_ids": heldout[h][2], "split": heldout[h][3], "y_true": heldout[h][1].tolist()}
                          for h in events},
         "models": predictions}), encoding="utf-8")
-    save_probabilities(run_dir / "probabilities.npz", probs)
-    metrics = {"models": models, "own_test_pooled": seen_test_score({c: p["own_test"] for c, p in predictions.items()}),
+    prob_store = store_records(p=save_probabilities(run_dir / "probabilities.npz", probs))
+    metrics = {**prob_store, "models": models, "own_test_pooled": seen_test_score({c: p["own_test"] for c, p in predictions.items()}),
                "training_git": git,
                "probabilities_file": "probabilities.npz: '<model event>/own_test', '<model event>/heldout/<event>'"}
     write_metrics(run_dir / "metrics.json", metrics, seed=seed,
@@ -328,8 +328,8 @@ def run_fold(method: str, part, data: dict, holdout: str, seed: int, lr: float, 
         "heldout": {"event": holdout, "tweet_ids": ids_h, "split": split_h, "y_true": y_h.tolist(),
                     "y_pred": pred_h.tolist()},
         "seen_test": seen}), encoding="utf-8")
-    save_probabilities(run_dir / "probabilities.npz", probs)
-    metrics = {"holdout_event": holdout, "train_events": train_events, "heldout": score(y_h, pred_h, split_h),
+    prob_store = store_records(p=save_probabilities(run_dir / "probabilities.npz", probs))
+    metrics = {**prob_store, "holdout_event": holdout, "train_events": train_events, "heldout": score(y_h, pred_h, split_h),
                "seen_test": seen_test_score(seen), "training": training, "training_git": git,
                "probabilities_file": "probabilities.npz: 'heldout', 'seen_test/<event>'"}
     write_metrics(run_dir / "metrics.json", metrics, seed=seed,

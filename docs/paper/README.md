@@ -22,7 +22,7 @@ section.
 |---|---|---|
 | Silo 1: federated crisis-tweet classification | `src/silo1.md` | drafted from `freeze-silo12` |
 | Silo 2: federated localisation and damage assessment | `src/silo2.md` | drafted from `freeze-silo12` |
-| Statistics: every comparison in both drafts, raw and Holm p; descriptive-only claims | `src/statistics.md` | generated from `freeze-silo12` |
+| Statistics: every comparison in both drafts, 95% CI, raw p and Holm p across all comparisons; descriptive-only claims; within-family supplement. Rules: `STATS_RULES.md` | `src/statistics.md` | generated from `freeze-silo12` |
 | Silo 3: planner and decision regret (phases B–C) | — | after phase B |
 | Introduction, related work, discussion, conclusion | — | later |
 

@@ -93,15 +93,20 @@ def silo1(n: Numbers) -> None:
     order = ["majority_global", "majority_local", "local_only", "local_only_adamw", "centralized", "centralized_adamw",
              "fedavg_E1", "fedavg_E5_R200", "fedprox_mu0.001_E1", "fedprox_mu0.01_E1", "fedprox_mu0.1_E1",
              "ft1_fedavg_E1", "ft2_fedavg_E1"]
-    n.put("table.s1_main", table(["Method", "Pooled macro-F1", "Client-mean macro-F1 (D4)"],
+    cmp = {r["comparison"]: r for r in all_comparisons(n) if r["family_id"] == "s1_seen"}
+    n_all = len(all_comparisons(n))
+
+    def paired_cols(m: str) -> list[str]:
+        r = cmp.get(f"fedavg_E1_minus_{m}")
+        if m == "fedavg_E1":
+            return ["reference", "", "", ""]
+        return [signed(r["mean"]), ci(r), pval(r["p_raw"]), pval(r["p_holm_all"])] if r else ["—", "", "", ""]
+    n.put("table.s1_main", table(["Method", "Pooled macro-F1", "Client-mean macro-F1 (D4)",
+                                  "FedAvg E=1 − method", "95% CI", "p (raw)", f"p (Holm, all {n_all})"],
                                  [[LABEL[m], ms(rows[m]["pooled_macro_f1"]), ms(rows[m]["d4_client_mean"])]
-                                  for m in order]), src)
+                                  + paired_cols(m) for m in order]), src)
     for m in order:
         n.put(f"s1.f1.{m}", ms(rows[m]["pooled_macro_f1"]), src)
-    pd = fl["paired_delta_fedavg_E1_vs"]
-    for ref in ("local_only", "centralized", "local_only_adamw", "centralized_adamw"):
-        n.put(f"s1.delta_fedavg.{ref}", signed(pd[ref]["mean"]), src)
-        n.put(f"s1.p_fedavg.{ref}", pval(pd[ref]["p_paired_t"]), src)
     n.put("s1.headline_fedavg", LABEL[fl["headline"]["fedavg"]], src)
     n.put("s1.headline_selection", fl["headline_selection"], src)
     n.put("s1.ft_clients.ft1", f"{fl['ft_clients_fine_tuned']['ft1_fedavg_E1']['mean']:.1f}", src)
@@ -115,15 +120,19 @@ def silo1(n: Numbers) -> None:
     u = n.load(src)
     for m in ("local_only", "fedavg_E1", "centralized"):
         n.put(f"s1.unseen.{m}", ms(u["table"][m]["pooled_heldout_macro_f1"]), src)
-    n.put("table.s1_unseen", table(["Method", "Pooled held-out macro-F1", "Event-mean D4 macro-F1"],
+    ucmp = {r["comparison"]: r for r in all_comparisons(n) if r["family_id"] == "s1_unseen_seeds"}
+
+    def unseen_cols(m: str) -> list[str]:
+        if m == "fedavg_E1":
+            return ["reference", "", "", ""]
+        r = ucmp[f"fedavg_E1_minus_{m}"]
+        return [signed(r["mean"]), ci(r), pval(r["p_raw"]), pval(r["p_holm_all"])]
+    n.put("table.s1_unseen", table(["Method", "Pooled held-out macro-F1", "Event-mean D4 macro-F1",
+                                    "FedAvg E=1 − method (over seeds)", "95% CI", "p (raw)", f"p (Holm, all {n_all})"],
                                    [[LABEL[m], ms(u["table"][m]["pooled_heldout_macro_f1"]),
-                                     ms(u["table"][m]["event_mean_d4_macro_f1"])]
+                                     ms(u["table"][m]["event_mean_d4_macro_f1"])] + unseen_cols(m)
                                     for m in ("local_only", "centralized", "fedavg_E1")]), src)
-    ps = u["paired_tests"]["over_seeds_pooled_macro_f1"]
-    for k in ("fedavg_E1_minus_local_only", "fedavg_E1_minus_centralized", "centralized_minus_local_only"):
-        n.put(f"s1.unseen.d.{k}", signed(ps[k]["mean"]), src)
-        n.put(f"s1.unseen.p.{k}", pval(ps[k]["p_paired_t_holm"]), src)
-    pe = u["paired_tests"]["over_events_seed_mean_d4_macro_f1"]["fedavg_E1_minus_centralized"]
+    pe =u["paired_tests"]["over_events_seed_mean_d4_macro_f1"]["fedavg_E1_minus_centralized"]
     n.put("s1.unseen.events_wl", f"{pe['wins']}/{pe['losses']}", src)
     v = u["fedavg_vs_centralized_over_events"]
     n.put("s1.unseen.verdict", v["verdict"], src)
@@ -131,10 +140,6 @@ def silo1(n: Numbers) -> None:
     n.put("s1.unseen.clear_central", str(v["clear"]["centralized_better"]), src)
     src = "results/silo1_unseen/summary_per_fold_lr.json"
     upf = n.load(src)
-    n.put("s1.unseen_pf.d.fedavg_E1_minus_centralized",
-          signed(upf["paired_tests"]["over_seeds_pooled_macro_f1"]["fedavg_E1_minus_centralized"]["mean"]), src)
-    n.put("s1.unseen_pf.p.fedavg_E1_minus_centralized",
-          pval(upf["paired_tests"]["over_seeds_pooled_macro_f1"]["fedavg_E1_minus_centralized"]["p_paired_t_holm"]), src)
     n.put("s1.unseen_pf.verdict", upf["fedavg_vs_centralized_over_events"]["verdict"], src)
 
     src = "results/silo1_dp/summary.json"
@@ -198,14 +203,6 @@ def silo1(n: Numbers) -> None:
 
 # ── Silo 2 ─────────────────────────────────────────────────────────────────
 
-def _holm_table(paired: dict, keys: list[str]) -> tuple[str, dict]:
-    adj = holm({k: paired[k]["p_paired_t"] for k in keys})
-    rows = [[k.replace("_minus_", " − ").replace("fedavg_ft", "FedAvg+FT").replace("fedavg", "FedAvg")
-             .replace("local_only", "local-only").replace("centralized", "centralized"),
-             signed(paired[k]["mean"]), pval(paired[k]["p_paired_t"]), pval(adj[k])] for k in keys]
-    return table(["Paired difference (3 seeds)", "mean", "p (paired t)", "p (Holm)"], rows), adj
-
-
 def silo2(n: Numbers) -> None:
     for stage in ("loc", "dmg"):
         src = f"results/silo2_{stage}/fedavg_seed0/metrics.json"
@@ -233,13 +230,11 @@ def silo2(n: Numbers) -> None:
                                  for m in meths]), src)
     for m in meths:
         n.put(f"s2.loc.{m}", ms(loc["methods"][m]["test_pooled_loc_f1 (headline)"]), src)
-    keys = ["fedavg_minus_local_only", "fedavg_minus_centralized", "centralized_minus_local_only",
-            "fedavg_ft_minus_fedavg", "fedavg_ft_minus_local_only", "fedavg_ft_minus_centralized"]
-    t, adj = _holm_table(loc["paired"], keys)
-    n.put("table.s2_loc_paired", t, src)
-    for k in keys:
-        n.put(f"s2.loc.d.{k}", signed(loc["paired"][k]["mean"]), src)
-        n.put(f"s2.loc.ph.{k}", pval(adj[k]), src)
+        n.put(f"s2.heldout.{m}", ms(loc["methods"][m]["heldout_loc_f1"]), src)
+    p0 = f"results/silo2_loc/fedavg_seed{loc['seeds'][0]}/metrics.json"
+    h0 = n.load(p0)["metrics"]["heldout"]
+    n.put("s2.heldout.event", ", ".join(f"`{e}`" for e in sorted(h0)), p0)
+    n.put("s2.heldout.n_images", str(sum(v["n_images"] for v in h0.values())), p0)
 
     src = "results/silo2_dmg/summary.json"
     dm = n.load(src)
@@ -254,13 +249,6 @@ def silo2(n: Numbers) -> None:
     n.put("table.s2_dmg_class", table(["Damage class F1"] + [LABEL[m] for m in meths],
                                       [[c] + [ms(pcl[m]["test_damage_f1_per_class"][c]) for m in meths]
                                        for c in ("no-damage", "minor-damage", "major-damage", "destroyed")]), src)
-    keys = ["fedavg_minus_local_only", "fedavg_minus_centralized", "local_only_minus_centralized",
-            "fedavg_ft_minus_fedavg", "fedavg_ft_minus_local_only", "fedavg_ft_minus_centralized"]
-    t, adj = _holm_table(dm["paired"], keys)
-    n.put("table.s2_dmg_paired", t, src)
-    for k in keys:
-        n.put(f"s2.dmg.d.{k}", signed(dm["paired"][k]["mean"]), src)
-        n.put(f"s2.dmg.ph.{k}", pval(adj[k]), src)
 
     src = "results/silo2_dmg/lr_sweep/edge_check.json"
     e = n.load(src)
@@ -284,80 +272,114 @@ def silo2(n: Numbers) -> None:
         n.put(f"s2.d1.{m}.val_hm_after", f3(d1[m]["offset_fit"]["val_harmonic_after"]), src)
 
 
-# ── Every comparison in both drafts: raw and Holm p ─────────────────────────
+# ── Every comparison in both drafts: raw and Holm p, 95% CI (rules: docs/paper/STATS_RULES.md) ──────────
 
 S2_METHODS = ("centralized", "local_only", "fedavg", "fedavg_ft")
 S2_PAIRS = ("fedavg_minus_local_only", "fedavg_minus_centralized", "centralized_minus_local_only",
             "fedavg_ft_minus_fedavg", "fedavg_ft_minus_local_only", "fedavg_ft_minus_centralized")
+HELDOUT_FAMILY = "s2_loc_heldout"          # one event: reported as descriptive (STATS_RULES.md)
+ALPHA = 0.05
 
 
-def _paired_from_runs(n: Numbers, per_seed: dict[str, list[float]], pairs, src: str) -> dict:
+def _ci95(mean: float, sd: float, n: int) -> tuple[float, float]:
+    """t-based 95% CI of a mean paired difference (sd with ddof = 1, as every summary writer stores it)."""
+    from scipy.stats import t
+    h = float(t.ppf(0.975, n - 1)) * sd / n ** 0.5
+    return mean - h, mean + h
+
+
+def _paired_from_runs(per_seed: dict[str, list[float]], pairs) -> dict:
     """Paired t over seeds from per-run values (used where no summary stores the test)."""
+    import numpy as np
     from scipy.stats import ttest_rel
     out = {}
     for k in pairs:
         a, b = k.split("_minus_")
-        d = [x - y for x, y in zip(per_seed[a], per_seed[b])]
-        out[k] = {"mean": sum(d) / len(d), "n": len(d), "p": float(ttest_rel(per_seed[a], per_seed[b]).pvalue)}
+        d = np.asarray(per_seed[a]) - np.asarray(per_seed[b])
+        out[k] = {"mean": float(d.mean()), "std": float(d.std(ddof=1)), "n": len(d),
+                  "p": float(ttest_rel(per_seed[a], per_seed[b]).pvalue)}
     return out
 
 
+def _cell(v: dict, p_key: str, note: str = "") -> dict:
+    return {"mean": v["mean"], "std": v["std"], "n": v["n"], "p": v[p_key], **({"note": note} if note else {})}
+
+
 def comparisons(n: Numbers) -> list[dict]:
-    """One row per inferential comparison: family, comparison, unit, n, mean difference, raw p, Holm p within the
-    family. Families are the tables of the drafts. Raw p comes from the summary JSON where one is stored; Holm is
-    always recomputed here."""
-    fams: list[tuple[str, str, str, dict, str]] = []          # (family, unit, test, {name: {mean, n, p}}, source)
+    """One row per inferential comparison: family id and title, comparison, unit, test, n, mean difference, 95% CI,
+    raw p, Holm p within the family and across all rows. Families are the drafts' tables. Raw p comes from the
+    summary JSON where one is stored; Holm and the CI are always computed here."""
+    fams = []                     # (id, title, unit, test, {name: {mean, std, n, p[, note]}}, source)
 
     src = "results/silo1_fl/summary.json"
     pd = n.load(src)["paired_delta_fedavg_E1_vs"]
-    fams.append(("S1 seen events: FedAvg E = 1 vs baselines", "seed", "paired t",
-                 {f"fedavg_E1_minus_{r}": {"mean": pd[r]["mean"], "n": pd[r]["n"], "p": pd[r]["p_paired_t"]}
+    fams.append(("s1_seen", "S1 seen events: FedAvg E = 1 vs baselines", "seed", "paired t",
+                 {f"fedavg_E1_minus_{r}": _cell(pd[r], "p_paired_t")
                   for r in ("local_only", "centralized", "local_only_adamw", "centralized_adamw")}, src))
-    for src, tag in (("results/silo1_unseen/summary.json", "shared lr"),
-                     ("results/silo1_unseen/summary_per_fold_lr.json", "per-fold lr")):
+    for src, tag, fid in (("results/silo1_unseen/summary.json", "shared lr", "s1_unseen"),
+                          ("results/silo1_unseen/summary_per_fold_lr.json", "per-fold lr", "s1_unseen_pf")):
         pt = n.load(src)["paired_tests"]
-        o = pt["over_seeds_pooled_macro_f1"]
-        fams.append((f"S1 unseen events ({tag}): pooled macro-F1 over seeds", "seed", "paired t",
-                     {k: {"mean": v["mean"], "n": v["n"], "p": v["p_paired_t"]} for k, v in o.items()}, src))
-        e = pt["over_events_seed_mean_d4_macro_f1"]
-        fams.append((f"S1 unseen events ({tag}): D4 macro-F1 over held-out events", "event", "Wilcoxon exact",
-                     {k: {"mean": v["mean"], "n": v["n"], "p": v["p_wilcoxon_exact"],
-                          "note": f"{v['wins']}/{v['losses']} wins/losses"} for k, v in e.items()}, src))
+        fams.append((f"{fid}_seeds", f"S1 unseen events ({tag}): pooled macro-F1 over seeds", "seed", "paired t",
+                     {k: _cell(v, "p_paired_t") for k, v in pt["over_seeds_pooled_macro_f1"].items()}, src))
+        fams.append((f"{fid}_events", f"S1 unseen events ({tag}): D4 macro-F1 over held-out events", "event",
+                     "Wilcoxon exact",
+                     {k: _cell(v, "p_wilcoxon_exact", f"{v['wins']}/{v['losses']} wins/losses")
+                      for k, v in pt["over_events_seed_mean_d4_macro_f1"].items()}, src))
 
     src = "results/silo2_loc/summary.json"
     loc = n.load(src)
-    fams.append(("S2 localisation: pooled test F1", "seed", "paired t",
-                 {k: {"mean": loc["paired"][k]["mean"], "n": loc["paired"][k]["n"], "p": loc["paired"][k]["p_paired_t"]}
-                  for k in S2_PAIRS}, src))
-    fams.append(("S2 localisation: pooled test F1 excl. socal-fire (sensitivity)", "seed", "paired t",
-                 {k: {"mean": loc["paired"][k + "_excl_socal_fire"]["mean"], "n": loc["paired"][k + "_excl_socal_fire"]["n"],
-                      "p": loc["paired"][k + "_excl_socal_fire"]["p_paired_t"]} for k in S2_PAIRS}, src))
+    lp = loc["paired"]
+    fams.append(("s2_loc", "S2 localisation: pooled test F1", "seed", "paired t",
+                 {k: _cell(lp[k], "p_paired_t") for k in S2_PAIRS}, src))
+    fams.append(("s2_loc_excl", "S2 localisation: pooled test F1 excl. socal-fire (sensitivity)", "seed", "paired t",
+                 {k: _cell(lp[k + "_excl_socal_fire"], "p_paired_t") for k in S2_PAIRS}, src))
+    runs = "results/silo2_loc/<method>_seed<s>/metrics.json"
     per_seed = {m: [n.load(f"results/silo2_loc/{m}_seed{s}/metrics.json")["metrics"]["heldout_loc_f1"]
                     for s in loc["seeds"]] for m in S2_METHODS}
-    events = sorted(n.load(f"results/silo2_loc/fedavg_seed{loc['seeds'][0]}/metrics.json")["metrics"]["heldout"])
-    n_img = n.load(f"results/silo2_loc/fedavg_seed{loc['seeds'][0]}/metrics.json")["metrics"]["heldout"][events[0]]["n_images"]
-    held = _paired_from_runs(n, per_seed, S2_PAIRS, "results/silo2_loc/<method>_seed<s>/metrics.json")
+    h0 = n.load(f"results/silo2_loc/fedavg_seed{loc['seeds'][0]}/metrics.json")["metrics"]["heldout"]
+    events = sorted(h0)
+    held = _paired_from_runs(per_seed, S2_PAIRS)
     for v in held.values():
-        v["note"] = (f"one held-out event ({', '.join(events)}, {n_img} images); p reflects seed variation only; "
-                     "local-only = mean of the 9 client models")
-    fams.append(("S2 localisation: held-out event F1", "seed", "paired t", held,
-                 "results/silo2_loc/<method>_seed<s>/metrics.json"))
+        v["note"] = (f"descriptive: one held-out event ({', '.join(events)}, {h0[events[0]]['n_images']} images); "
+                     "p reflects seed variation only; local-only = mean of the 9 client models")
+    fams.append((HELDOUT_FAMILY, "S2 localisation: held-out event F1", "seed", "paired t", held, runs))
     src = "results/silo2_dmg/summary.json"
     dm = n.load(src)["paired"]
     dmg_pairs = [k if k in dm else "local_only_minus_centralized" for k in S2_PAIRS]
-    fams.append(("S2 damage: xView2 score", "seed", "paired t",
-                 {k: {"mean": dm[k]["mean"], "n": dm[k]["n"], "p": dm[k]["p_paired_t"]} for k in dmg_pairs}, src))
+    fams.append(("s2_dmg", "S2 damage: xView2 score", "seed", "paired t",
+                 {k: _cell(dm[k], "p_paired_t") for k in dmg_pairs}, src))
 
     rows = []
-    for fam, unit, test, cmp, src in fams:
+    for fid, fam, unit, test, cmp, src in fams:
         adj = holm({k: v["p"] for k, v in cmp.items()})
         for k, v in cmp.items():
-            rows.append({"family": fam, "comparison": k, "unit": unit, "test": test, "n": v["n"], "mean": v["mean"],
-                         "p_raw": v["p"], "p_holm_family": adj[k], "note": v.get("note", ""), "source": src})
+            lo, hi = _ci95(v["mean"], v["std"], v["n"])
+            rows.append({"family_id": fid, "family": fam, "comparison": k, "unit": unit, "test": test, "n": v["n"],
+                         "mean": v["mean"], "ci95": [lo, hi], "p_raw": v["p"], "p_holm_family": adj[k],
+                         "note": v.get("note", ""), "source": src})
     g = holm({i: r["p_raw"] for i, r in enumerate(rows)})
     for i, r in enumerate(rows):
         r["p_holm_all"] = g[i]
+        r["verdict"] = verdict(r)
     return rows
+
+
+def all_comparisons(n: Numbers) -> list[dict]:
+    """comparisons(n), computed once per Numbers (the tables of both drafts and statistics.md share the rows)."""
+    if not hasattr(n, "_rows"):
+        n._rows = comparisons(n)
+    return n._rows
+
+
+def verdict(r: dict) -> str:
+    """STATS_RULES.md: 'significant' only after Holm across all comparisons; descriptive rows get no test wording."""
+    if r["family_id"] == HELDOUT_FAMILY:
+        return "descriptive"
+    if r["p_holm_all"] < ALPHA:
+        return "significant"
+    if r["p_holm_family"] < ALPHA:
+        return "significant within its family, not after correction across all comparisons"
+    return "not significant"
 
 
 DESCRIPTIVE_ONLY = [
@@ -370,31 +392,68 @@ DESCRIPTIVE_ONLY = [
     ("S1 operator metrics (triage recall/precision, 'missing' recall)", "derived from the same predictions; no test"),
     ("S1 communication cost, FT clients fine-tuned, rerun-check counts, S2 lr edge check", "bookkeeping; not inferential"),
     ("S2 held-out event localisation (FedAvg vs local-only and the rest)",
-     "a test is computed above at the user's request, but the unit is one event (18 images): p is over seeds only "
-     "and says nothing about other events. Report as descriptive."),
+     "the unit is one event (18 images): a paired t over 3 seeds is listed in the table for completeness and counts "
+     "toward the Holm correction, but it says nothing about other events; the text uses no p-value wording"),
 ]
+
+NICE = (("_minus_", " − "), ("fedavg_E1", "FedAvg E=1"), ("fedavg_ft", "FedAvg+FT"), ("fedavg", "FedAvg"),
+        ("local_only_adamw", "local-only (AdamW)"), ("centralized_adamw", "centralized (AdamW)"),
+        ("local_only", "local-only"))
+
+
+def nice(k: str) -> str:
+    for a, b in NICE:
+        k = k.replace(a, b)
+    return k
+
+
+def ci(r: dict) -> str:
+    return f"[{r['ci95'][0]:+.3f}, {r['ci95'][1]:+.3f}]"
 
 
 def statistics(n: Numbers) -> None:
-    rows = comparisons(n)
-    nice = lambda k: (k.replace("_minus_", " − ").replace("fedavg_E1", "FedAvg E=1").replace("fedavg_ft", "FedAvg+FT")
-                      .replace("fedavg", "FedAvg").replace("local_only_adamw", "local-only (AdamW)")
-                      .replace("centralized_adamw", "centralized (AdamW)").replace("local_only", "local-only"))
-    sig = lambda p: "yes" if p < 0.05 else "no"
-    body = [[r["family"], nice(r["comparison"]), r["test"], f"{r['n']} {r['unit']}s", signed(r["mean"]), pval(r["p_raw"]),
-             pval(r["p_holm_family"]), sig(r["p_holm_family"]), pval(r["p_holm_all"]), sig(r["p_holm_all"]), r["note"]]
-            for r in rows]
+    rows = all_comparisons(n)
     srcs = ", ".join(sorted({r["source"] for r in rows}))
     n.put("stats.n_comparisons", str(len(rows)), srcs)
     n.put("stats.n_families", str(len({r["family"] for r in rows})), srcs)
-    n.put("table.stats_holm", table(["Family", "Comparison", "Test", "n", "Mean diff.", "p (raw)", "p (Holm, family)",
-                                     "< 0.05", "p (Holm, all rows)", "< 0.05", "Note"], body), srcs)
-    n.put("stats.raw_sig_lost_family", str(sum(r["p_raw"] < 0.05 <= r["p_holm_family"] for r in rows)), srcs)
-    n.put("stats.raw_sig_lost_all", str(sum(r["p_raw"] < 0.05 <= r["p_holm_all"] for r in rows)), srcs)
-    lost = [f"{r['family']}: {nice(r['comparison'])}" for r in rows if r["p_raw"] < 0.05 <= r["p_holm_family"]]
-    n.put("stats.lost_family_list", "; ".join(lost) if lost else "none", srcs)
+    n.put("table.stats_holm", table(
+        ["Family", "Comparison", "Test", "n", "Mean diff.", "95% CI", "p (raw)", "p (Holm, all)", "Verdict", "Note"],
+        [[r["family"], nice(r["comparison"]), r["test"], f"{r['n']} {r['unit']}s", signed(r["mean"]), ci(r),
+          pval(r["p_raw"]), pval(r["p_holm_all"]), r["verdict"], r["note"]] for r in rows]), srcs)
+    n.put("table.stats_supp_family", table(
+        ["Family", "Comparison", "p (raw)", "p (Holm, within family)", "p (Holm, all)"],
+        [[r["family"], nice(r["comparison"]), pval(r["p_raw"]), pval(r["p_holm_family"]), pval(r["p_holm_all"])]
+         for r in rows]), srcs)
+    n.put("stats.n_significant", str(sum(r["verdict"] == "significant" for r in rows)), srcs)
+    within = [r for r in rows if r["verdict"].startswith("significant within")]
+    n.put("stats.n_within_only", str(len(within)), srcs)
+    n.put("stats.within_only_list", "; ".join(f"{r['family']}: {nice(r['comparison'])}" for r in within) or "none",
+          srcs)
     n.put("table.stats_descriptive", table(["Claim", "Why descriptive only"], [list(x) for x in DESCRIPTIVE_ONLY]),
           "experiments/paper_numbers.py (DESCRIPTIVE_ONLY)")
+    # one paper table per family (raw p and Holm across all comparisons) and per-row values for the text
+    for fid in dict.fromkeys(r["family_id"] for r in rows):
+        fr = [r for r in rows if r["family_id"] == fid]
+        src = fr[0]["source"]
+        if fid == HELDOUT_FAMILY:             # descriptive: no p-values in the paper table
+            body = [[nice(r["comparison"]), signed(r["mean"]), ci(r)] for r in fr]
+            n.put(f"table.fam.{fid}", table([f"Paired difference ({fr[0]['n']} seeds, descriptive)", "mean",
+                                             "95% CI"], body), src)
+        else:
+            unit = f"{fr[0]['n']} {fr[0]['unit']}s"
+            n.put(f"table.fam.{fid}", table(
+                [f"Paired difference ({unit}, {fr[0]['test']})", "mean", "95% CI", "p (raw)",
+                 f"p (Holm, all {len(rows)})"],
+                [[nice(r["comparison"]), signed(r["mean"]), ci(r), pval(r["p_raw"]), pval(r["p_holm_all"])]
+                 for r in fr]), src)
+        for r in fr:
+            key = f"cmp.{fid}.{r['comparison']}"
+            n.put(f"{key}.d", signed(r["mean"]), src)
+            n.put(f"{key}.ci", ci(r), src)
+            n.put(f"{key}.verdict", r["verdict"], src)
+            if fid != HELDOUT_FAMILY:
+                n.put(f"{key}.p", pval(r["p_raw"]), src)
+                n.put(f"{key}.ph", pval(r["p_holm_all"]), src)
 
 
 def render(values: dict, src_dir: Path = SRC, out_dir: Path = OUT) -> list[Path]:
