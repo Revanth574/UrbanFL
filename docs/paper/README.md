@@ -1,4 +1,4 @@
-﻿# Journal paper drafts (target: IEEE Access, submission early-to-mid February 2027)
+# Journal paper drafts (target: IEEE Access, submission early-to-mid February 2027)
 
 One paper covers the whole system. Central question: **does federated learning improve disaster-response decisions,
 measured end to end (decision regret)?** Each roadmap phase ends with its section drafted here, next to the report
@@ -23,8 +23,8 @@ section.
 | Silo 1: federated crisis-tweet classification | `src/silo1.md` | drafted from `freeze-silo12` |
 | Silo 2: federated localisation and damage assessment | `src/silo2.md` | drafted from `freeze-silo12` |
 | Statistics: every comparison in both drafts, 95% CI, raw p and Holm p across all comparisons; descriptive-only claims; within-family supplement. Rules: `STATS_RULES.md` | `src/statistics.md` | generated from `freeze-silo12` |
-| Silo 3: planner and decision regret (phases Bâ€“C) | â€” | after phase B |
-| Introduction, related work, discussion, conclusion | â€” | later |
+| Silo 3: planner and decision regret (phases B–C) | — | after phase B |
+| Introduction, related work, discussion, conclusion | — | later |
 
 ## Figures used
 
