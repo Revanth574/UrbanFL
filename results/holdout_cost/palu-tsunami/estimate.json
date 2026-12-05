@@ -1,0 +1,59 @@
+{
+ "event": "palu-tsunami",
+ "ref": "freeze-silo12",
+ "per_seed": {
+  "0": {
+   "train_pairs_all": 1715,
+   "train_pairs_event": 77,
+   "event_pairs_all_splits": 112,
+   "train_fraction_kept": 0.9551020408163265,
+   "measured_full_run_h": {
+    "loc/fedavg": 1.0996683333333332,
+    "loc/centralized": 1.1515855555555554,
+    "dmg/fedavg": 1.8465938888888889,
+    "dmg/centralized": 1.7621869444444442
+   },
+   "estimated_h": 5.5969311224489795
+  },
+  "1": {
+   "train_pairs_all": 1727,
+   "train_pairs_event": 79,
+   "event_pairs_all_splits": 112,
+   "train_fraction_kept": 0.9542559351476549,
+   "measured_full_run_h": {
+    "loc/fedavg": 1.0940791666666667,
+    "loc/centralized": 1.1165791666666667,
+    "dmg/fedavg": 1.7299338888888889,
+    "dmg/centralized": 1.525576111111111
+   },
+   "estimated_h": 5.216123574599499
+  },
+  "2": {
+   "train_pairs_all": 1744,
+   "train_pairs_event": 81,
+   "event_pairs_all_splits": 113,
+   "train_fraction_kept": 0.9535550458715596,
+   "measured_full_run_h": {
+    "loc/fedavg": 1.0767697222222223,
+    "loc/centralized": 1.0892041666666668,
+    "dmg/fedavg": 1.7080325,
+    "dmg/centralized": 1.5202288888888889
+   },
+   "estimated_h": 5.143700267743374
+  }
+ },
+ "gpu_hours_total": 15.956754964791852,
+ "gpu_hours_per_seed_mean": 5.318918321597284,
+ "inference_pass_s_per_method_seed": {
+  "max": 234.167,
+  "mean": 193.89575
+ },
+ "kept_checkpoints": 12,
+ "best_model_mb": 55.08281993865967,
+ "kept_checkpoint_gb": 0.645501796156168,
+ "assumptions": [
+  "wall time proportional to training pairs at fixed epochs/rounds",
+  "same GPU (RTX 3050 4 GB), same recipes, one job at a time",
+  "transient resume checkpoints not included (pruned on completion)"
+ ]
+}

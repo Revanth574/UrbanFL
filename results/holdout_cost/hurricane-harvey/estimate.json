@@ -1,0 +1,59 @@
+{
+ "event": "hurricane-harvey",
+ "ref": "freeze-silo12",
+ "per_seed": {
+  "0": {
+   "train_pairs_all": 1715,
+   "train_pairs_event": 226,
+   "event_pairs_all_splits": 309,
+   "train_fraction_kept": 0.8682215743440234,
+   "measured_full_run_h": {
+    "loc/fedavg": 1.0996683333333332,
+    "loc/centralized": 1.1515855555555554,
+    "dmg/fedavg": 1.8465938888888889,
+    "dmg/centralized": 1.7621869444444442
+   },
+   "estimated_h": 5.087808572238419
+  },
+  "1": {
+   "train_pairs_all": 1727,
+   "train_pairs_event": 220,
+   "event_pairs_all_splits": 306,
+   "train_fraction_kept": 0.8726114649681529,
+   "measured_full_run_h": {
+    "loc/fedavg": 1.0940791666666667,
+    "loc/centralized": 1.1165791666666667,
+    "dmg/fedavg": 1.7299338888888889,
+    "dmg/centralized": 1.525576111111111
+   },
+   "estimated_h": 4.769841157112527
+  },
+  "2": {
+   "train_pairs_all": 1744,
+   "train_pairs_event": 206,
+   "event_pairs_all_splits": 308,
+   "train_fraction_kept": 0.8818807339449541,
+   "measured_full_run_h": {
+    "loc/fedavg": 1.0767697222222223,
+    "loc/centralized": 1.0892041666666668,
+    "dmg/fedavg": 1.7080325,
+    "dmg/centralized": 1.5202288888888889
+   },
+   "estimated_h": 4.75707216583843
+  }
+ },
+ "gpu_hours_total": 14.614721895189376,
+ "gpu_hours_per_seed_mean": 4.871573965063125,
+ "inference_pass_s_per_method_seed": {
+  "max": 234.167,
+  "mean": 193.89575
+ },
+ "kept_checkpoints": 12,
+ "best_model_mb": 55.08281993865967,
+ "kept_checkpoint_gb": 0.645501796156168,
+ "assumptions": [
+  "wall time proportional to training pairs at fixed epochs/rounds",
+  "same GPU (RTX 3050 4 GB), same recipes, one job at a time",
+  "transient resume checkpoints not included (pruned on completion)"
+ ]
+}
