@@ -36,6 +36,8 @@ from scipy import stats as sstats
 
 from src.fl.checkpoint import CheckpointManager, resolve_checkpoint_dir, save_atomic
 from src.fl.config import xbd_split_dir
+from src.fl.holdout import (check_methods, exclude_clients, excluded_pairs, holdout_dir, holdout_signature,
+                            holdout_tag, normalise)
 from src.fl.models import UNetResNet, bce_dice_loss
 from src.fl.partition_xbd import load_xbd_partition, pair_ids
 from src.fl.client_loader import PersistentClientLoader
@@ -70,9 +72,10 @@ COMMON = {"encoder": "resnet18", "pretrained": "ImageNet", "crop": 512, "batch_s
 class Data:
     """Per-client train / val / test datasets for split seed `seed`, plus the held-out event."""
 
-    def __init__(self, seed: int, limit: int | None = None):
+    def __init__(self, seed: int, limit: int | None = None, exclude=()):
         self.dir = xbd_split_dir("train")
-        self.part = load_xbd_partition(seed)
+        self.exclude = normalise(exclude)                      # leave-one-event-out (src/fl/holdout.py)
+        self.part = exclude_clients(load_xbd_partition(seed), self.exclude)
         cut = (lambda ids: ids[:limit]) if limit else (lambda ids: ids)
         c = self.part["clients"]
         self.clients = sorted(c)
@@ -81,6 +84,8 @@ class Data:
         self.val = {e: XBDPairDataset(self.dir, cut(c[e]["val"]), "loc") for e in self.clients}
         self.test = {e: XBDPairDataset(self.dir, cut(c[e]["test"]), "loc") for e in self.clients}
         self.heldout = {e: XBDPairDataset(self.dir, cut(ids), "loc") for e, ids in self.part["heldout"].items()}
+        # excluded clients: all their pairs, never trained on, not in any training hub
+        self.excluded = {e: XBDPairDataset(self.dir, cut(ids), "loc") for e, ids in excluded_pairs(self.part).items()}
         self.all_train_ids = [p for e in self.clients for p in cut(c[e]["train"])]
         self.seed = seed
 
@@ -168,8 +173,8 @@ def run_centralized(data: Data, lr: float, epochs: int, device, git, ckpt_base, 
     hub = data.hub("centralized", device)
     try:
         val_eval = hub.evaluator("val")
-        mgr = ckpt_manager(run, git, {"method": "centralized", "lr": lr, "epochs": epochs, "seed": data.seed},
-                           ckpt_base)
+        mgr = ckpt_manager(run, git, {"method": "centralized", "lr": lr, "epochs": epochs, "seed": data.seed,
+                                      **holdout_signature(data.exclude)}, ckpt_base)
         best_path = mgr.dir / "best_model.pt"
 
         def on_epoch_end(epoch, m, extra):
@@ -300,7 +305,8 @@ def run_fedavg(data: Data, lr: float, rounds: int, device, git, ckpt_base, tag: 
                           weight_decay=COMMON["weight_decay"], num_workers=COMMON["num_workers"], seed=data.seed,
                           max_rounds_this_call=max_rounds_this_call)
         mgr = ckpt_manager(f"{tag}_seed{data.seed}", git, {"method": "fedavg", "lr": lr, "rounds": rounds,
-                                                            "E": LOCAL_EPOCHS, "seed": data.seed}, ckpt_base)
+                                                            "E": LOCAL_EPOCHS, "seed": data.seed,
+                                                            **holdout_signature(data.exclude)}, ckpt_base)
         mgr.every = 1                                                    # checkpoint every round
         st = run_seg_fedavg(model, data.train, hub.evaluator("val"), cfg, bce_dice_loss, device, ckpt=mgr,
                             loader=hub.loader, prefix="train/")
@@ -325,7 +331,8 @@ def _load(p: Path):
 def write_run(run_dir: Path, method: str, res: dict, data: Data, lr: float, git: dict, runtime: float, extra_cfg: dict):
     write_metrics(run_dir / "metrics.json", {**res, "protocol": PROTOCOL, "training_git": git}, seed=data.seed,
                   config={**COMMON, **extra_cfg, "method": method, "lr": lr,
-                          "split_file": f"data/splits/silo2_seed{data.seed}.json"},
+                          "split_file": f"data/splits/silo2_seed{data.seed}.json",
+                          "exclude_clients": list(data.exclude)},
                   split_sizes=data.split_sizes(), runtime_s=runtime)
 
 
@@ -438,6 +445,10 @@ def main() -> None:
     ap.add_argument("--checkpoint-dir", default=None, help="default: checkpoint_dir from the user config")
     ap.add_argument("--smoke", type=int, default=None, help="limit pairs per client/split (code check only)")
     ap.add_argument("--allow-dirty", action="store_true")
+    ap.add_argument("--exclude-clients", nargs="+", default=[],
+                    help="leave-one-event-out (docs/LEAVE_PALU_OUT.md): train without these clients; own result "
+                         "dir (results/silo2_lpo_loc for palu-tsunami), checkpoint tag and resume signature; the "
+                         "headline lr; centralized and fedavg only")
     # smoke-test overrides (refused without --smoke, so the real protocol cannot be changed by accident)
     ap.add_argument("--epochs", type=int, default=None)
     ap.add_argument("--rounds", type=int, default=None)
@@ -456,24 +467,31 @@ def main() -> None:
     global SWEEP_EPOCHS
     SWEEP_EPOCHS = args.sweep_epochs or SWEEP_EPOCHS
     COMMON["ckpt_every_steps"] = args.ckpt_every or COMMON["ckpt_every_steps"]
+    exclude = normalise(args.exclude_clients)
+    check_methods(args.method, exclude)
+    if exclude and (args.lr_sweep or args.measure_round):
+        raise SystemExit("--exclude-clients runs use the headline lr sweep; no sweep or timing run of their own")
     git = require_clean_tree(args.allow_dirty)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     # smoke runs (code check on a few pairs) never write into the repo
-    out_root = EXPERIMENT_DIR if args.smoke is None else Path(tempfile.gettempdir()) / "urbanfl_smoke_silo2_loc"
+    headline_root = EXPERIMENT_DIR if args.smoke is None else Path(tempfile.gettempdir()) / "urbanfl_smoke_silo2_loc"
+    out_root = headline_root.parent / holdout_dir(headline_root.name, exclude) if args.smoke is None else \
+        headline_root.parent / ("urbanfl_smoke_" + holdout_dir("silo2_loc", exclude))
     if args.measure_round:
         measure_round(device, git, args.checkpoint_dir)
         return
     if args.lr_sweep:
         print(json.dumps(lr_sweep(device, git, args.checkpoint_dir, args.smoke, out_root / "lr_sweep"), indent=1))
         return
-    choice = _load(out_root / "lr_sweep" / "choice.json")
+    # hold-out runs use the frozen headline lr (the committed sweep), also in smoke tests
+    choice = _load((EXPERIMENT_DIR if exclude else out_root) / "lr_sweep" / "choice.json")
     if choice is None:
         raise FileNotFoundError("run the lr sweep first (--lr-sweep)")
     lr = choice["lr"]
     epochs, rounds = (EPOCHS, ROUNDS) if args.smoke is None else (args.epochs or 1, args.rounds or 1)
     ft_epochs = FT_EPOCHS if args.smoke is None else min(FT_EPOCHS, epochs)
     for seed in args.seeds:
-        data = Data(seed, args.smoke)
+        data = Data(seed, args.smoke, exclude)
         for method in args.method or []:
             run_dir = out_root / f"{method}_seed{seed}"
             if completed(run_dir, git, allow_dirty=args.smoke is not None):
@@ -481,13 +499,14 @@ def main() -> None:
                 continue
             t0 = time.perf_counter()
             if method == "centralized":
-                res = run_centralized(data, lr, epochs, device, git, args.checkpoint_dir, "centralized")
+                res = run_centralized(data, lr, epochs, device, git, args.checkpoint_dir,
+                                      holdout_tag("centralized", exclude))
             elif method == "local_only":
                 res = run_local_only(data, lr, epochs, device, git, args.checkpoint_dir, "local_only")
             elif method == "fedavg_ft":
                 res = run_fedavg_ft(data, lr, ft_epochs, device, git, args.checkpoint_dir, "fedavg_ft", out_root)
             else:
-                res = run_fedavg(data, lr, rounds, device, git, args.checkpoint_dir, "fedavg")
+                res = run_fedavg(data, lr, rounds, device, git, args.checkpoint_dir, holdout_tag("fedavg", exclude))
             extra_cfg = {"fedavg": {"rounds": rounds, "local_epochs": LOCAL_EPOCHS},
                          "fedavg_ft": {"ft_epochs": ft_epochs, "ft_selection": "epoch 0..ft_epochs by own val loss",
                                        "ft_optimizer": "fresh AdamW per client, lr = sweep lr"}}.get(method, {"epochs": epochs})

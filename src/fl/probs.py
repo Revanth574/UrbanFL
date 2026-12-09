@@ -60,12 +60,20 @@ def save_probabilities(path: Path | str, probs: dict[str, np.ndarray], root: Pat
                        repo: Path = REPO) -> dict:
     """One float32 array per key (e.g. a client name, or 'heldout'); keys may contain '/'. `path` is the file's
     logical place next to the run's metrics.json; nothing is written there. Returns the store record."""
+    return save_arrays(path, {k: np.asarray(v, dtype=np.float32) for k, v in probs.items()}, root, repo)
+
+
+def save_arrays(path: Path | str, arrays: dict[str, np.ndarray], root: Path | None = None, repo: Path = REPO) -> dict:
+    """Like save_probabilities, with every array's own dtype kept (e.g. string id columns next to float32 probs);
+    no object arrays, so the file loads without pickle."""
     path = Path(path)
     logical = _logical(path, repo)
     out_dir = (root or data_root()) / "results_npz" / logical.parent
     out_dir.mkdir(parents=True, exist_ok=True)
     tmp = out_dir / f"{logical.stem}.part.npz"
-    np.savez_compressed(tmp, **{k: np.asarray(v, dtype=np.float32) for k, v in probs.items()})
+    if any(np.asarray(v).dtype == object for v in arrays.values()):
+        raise TypeError("object arrays would need pickle to load")
+    np.savez_compressed(tmp, **{k: np.asarray(v) for k, v in arrays.items()})
     sha = _sha256(tmp)
     final = out_dir / f"{logical.stem}.{sha[:12]}.npz"
     os.replace(tmp, final)                                    # same content -> same name; never a silent overwrite

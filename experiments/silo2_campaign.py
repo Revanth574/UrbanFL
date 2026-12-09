@@ -16,6 +16,10 @@ Progress (campaign events + every step's own output) is appended to a log file, 
 every step; both live next to the checkpoints (default C:/data/checkpoints/silo2_loc/), outside the repo.
 
 Usage:  python -m experiments.silo2_campaign [--experiment silo2_dmg]      (requires a clean, committed tree)
+
+Leave-one-event-out (docs/LEAVE_PALU_OUT.md): --exclude-clients palu-tsunami runs, per seed, centralized and fedavg
+with --exclude-clients on every step (own result dirs, checkpoint tags and resume signatures; the headline lr, so no
+sweep step; no summary step). For silo2_dmg it ends with the all-pairs probability pass (--building-probs).
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ from pathlib import Path
 from typing import Callable
 
 from src.fl.checkpoint import resolve_checkpoint_dir
+from src.fl.holdout import HOLDOUT_METHODS, holdout_dir, holdout_tag, normalise
 from src.fl.utils import REPO_ROOT, require_clean_tree
 
 SEEDS = (0, 1, 2)
@@ -50,6 +55,16 @@ def campaign_steps(seeds=SEEDS, extra: list[str] | None = None, methods=METHODS)
     steps = [("lr_sweep", ["--lr-sweep", *extra])]
     for s in seeds:
         steps += [(f"{m}_seed{s}", ["--method", m, "--seeds", str(s), *extra]) for m in methods]
+    return steps
+
+
+def holdout_steps(experiment: str, exclude, seeds=SEEDS, extra: list[str] | None = None) -> list[tuple[str, list[str]]]:
+    """Hold-out campaign: per seed centralized then fedavg; stage 2 ends with the all-pairs probability pass."""
+    ex = ["--exclude-clients", *normalise(exclude)]
+    extra = [*(extra or []), *ex]
+    steps = [(f"{m}_seed{s}", ["--method", m, "--seeds", str(s), *extra]) for s in seeds for m in HOLDOUT_METHODS]
+    if experiment == "silo2_dmg":
+        steps.append(("building_probs_all_pairs", ["--building-probs", "--seeds", *map(str, seeds), *extra]))
     return steps
 
 
@@ -97,6 +112,8 @@ def main() -> None:
                                                            "checkpoints away from the real ones)")
     ap.add_argument("--post", action="store_true", help="silo2_dmg only: the pre-registered follow-ups (3e-5 "
                                                         "grid-edge check, S1, S2, D1) instead of the campaign")
+    ap.add_argument("--exclude-clients", nargs="+", default=[],
+                    help="leave-one-event-out campaign (docs/LEAVE_PALU_OUT.md), e.g. palu-tsunami")
     ap.add_argument("--step-args", nargs=argparse.REMAINDER, default=[],
                     help="extra arguments for every step, smoke tests only (e.g. --epochs 3 --ckpt-every 5)")
     args = ap.parse_args()
@@ -104,10 +121,13 @@ def main() -> None:
         raise SystemExit("--step-args is only allowed together with --smoke")
     if args.post and args.experiment != "silo2_dmg":
         raise SystemExit("--post is only defined for --experiment silo2_dmg")
+    exclude = normalise(args.exclude_clients)
+    if exclude and args.post:
+        raise SystemExit("--post and --exclude-clients cannot be combined")
     git = require_clean_tree(allow_dirty=args.smoke is not None)
-    log_dir = Path(args.log_dir) if args.log_dir else resolve_checkpoint_dir(None, args.experiment)
+    log_dir = Path(args.log_dir) if args.log_dir else resolve_checkpoint_dir(None, holdout_dir(args.experiment, exclude))
     log_dir.mkdir(parents=True, exist_ok=True)
-    tag = ("post_" if args.post else "") + git["commit"][:7] + ("_smoke" if args.smoke is not None else "")
+    tag = ("post_" if args.post else "") + holdout_tag(git["commit"][:7], exclude) +         ("_smoke" if args.smoke is not None else "")
     log_path, status_path = log_dir / f"campaign_{tag}.log", log_dir / f"campaign_{tag}_status.json"
     extra = ["--smoke", str(args.smoke), "--allow-dirty", *args.step_args] if args.smoke is not None else []
     if args.checkpoint_dir:
@@ -124,11 +144,17 @@ def main() -> None:
             return subprocess.call([sys.executable, "-u", "-m", f"experiments.{args.experiment}", *step_args],
                                    cwd=REPO_ROOT, stdout=f, stderr=subprocess.STDOUT)
 
-    log(f"campaign {args.experiment}{' --post' if args.post else ''} start at commit {git['commit']} "
+    log(f"campaign {args.experiment}{' --post' if args.post else ''}"
+        f"{' --exclude-clients ' + ' '.join(exclude) if exclude else ''} start at commit {git['commit']} "
         f"(dirty={git['dirty']}); log {log_path}")
     if args.post:                     # independent follow-ups: none is critical, no summary step
         status = run_campaign(post_steps(extra), runner, log, status_path, critical=())
         log("post steps finished: " + json.dumps({k: v["result"] for k, v in status["steps"].items()}))
+        return
+    if exclude:                       # no sweep (headline lr), no summary; no step is critical for the others
+        status = run_campaign(holdout_steps(args.experiment, exclude, args.seeds, extra), runner, log, status_path,
+                              critical=())
+        log("hold-out campaign finished: " + json.dumps({k: v["result"] for k, v in status["steps"].items()}))
         return
     status = run_campaign(campaign_steps(args.seeds, extra, EXPERIMENT_METHODS[args.experiment]), runner, log,
                           status_path)

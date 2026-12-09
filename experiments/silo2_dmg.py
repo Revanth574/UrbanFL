@@ -54,6 +54,8 @@ from experiments.silo2_loc import completed, prune_run
 from src.fl.checkpoint import CheckpointManager, file_sha256, resolve_checkpoint_dir, save_atomic
 from src.fl.client_loader import PersistentClientLoader
 from src.fl.config import xbd_split_dir
+from src.fl.holdout import (check_methods, exclude_clients, excluded_pairs, holdout_dir, holdout_signature,
+                            holdout_tag, normalise)
 from src.fl.dmg_eval import DamageValEvaluator, dmg_batch_to_io, pooled_score, weighted_ce_loss, xview2_evaluate
 from src.fl.models import SiameseDamageNet, UNetResNet, class_weights_from_counts
 from src.fl.partition_xbd import load_xbd_partition
@@ -99,9 +101,10 @@ def _load(p: Path):
 class DmgData:
     """Per-client damage-stage datasets for split seed `seed` (train: pairs with a classified building)."""
 
-    def __init__(self, seed: int, limit: int | None = None):
+    def __init__(self, seed: int, limit: int | None = None, exclude=()):
         self.dir, self.seed = xbd_split_dir("train"), seed
-        part = load_xbd_partition(seed)
+        self.exclude = normalise(exclude)                      # leave-one-event-out (src/fl/holdout.py)
+        part = exclude_clients(load_xbd_partition(seed), self.exclude)
         cut = (lambda ids: ids[:limit]) if limit else (lambda ids: ids)
         c = part["clients"]
         self.clients = sorted(c)
@@ -115,6 +118,11 @@ class DmgData:
         self.val = {e: XBDPairDataset(self.dir, cut(c[e]["val"]), "damage") for e in self.clients}
         self.test = {e: XBDPairDataset(self.dir, cut(c[e]["test"]), "damage") for e in self.clients}
         self.heldout = {e: XBDPairDataset(self.dir, cut(ids), "damage") for e, ids in part["heldout"].items()}
+        # excluded clients: all their pairs, never trained on, not in any training hub (class weights: the
+        # remaining clients only)
+        self.excluded_ids = {e: cut(ids) for e, ids in excluded_pairs(part).items()}
+        self.excluded_split = {e: {p: s for s in ("train", "val", "test") for p in c[s]}
+                               for e, c in part.get("excluded", {}).items()}       # same-disaster split of each pair
         self.all_train_ids = [p for e in self.clients for p in self.train_ids[e]]
         self.n_train_pairs_before_filter = {e: len(cut(c[e]["train"])) for e in self.clients}
         self._counts = None
@@ -179,10 +187,14 @@ class DmgHub:
 
 # ── stage-1 sources ────────────────────────────────────────────────────────
 
-def stage1_source(method: str, seed: int, root: Path, client: str | None = None) -> dict:
+def stage1_source(method: str, seed: int, root: Path, client: str | None = None, exclude=()) -> dict:
     m = _load(root / f"{method}_seed{seed}" / "metrics.json")
     if m is None:
         raise FileNotFoundError(f"stage-1 {method} seed {seed} has no results under {root}")
+    got = m.get("config", {}).get("exclude_clients", [])
+    if list(got) != list(normalise(exclude)):              # stage 2 starts from the same hold-out's stage 1
+        raise ValueError(f"stage-1 {method} seed {seed} under {root} excluded {got}, this run excludes "
+                         f"{list(normalise(exclude))}")
     d = m["metrics"]["checkpoint_dir"] if client is None else m["metrics"]["selection"][client]["checkpoint_dir"]
     return {"stage1_metrics": str(root / f"{method}_seed{seed}" / "metrics.json"),
             "best_model": str(Path(d) / "best_model.pt"), "training_commit": m["metrics"]["training_git"]["commit"]}
@@ -245,14 +257,15 @@ def single_model_report(hub: DmgHub, loc_model, dmg_model) -> tuple[dict, dict]:
 # ── runs ───────────────────────────────────────────────────────────────────
 
 def run_centralized(data: DmgData, lr: float, epochs: int, device, git, ckpt_base, tag: str, stage1_root: Path):
-    src = stage1_source("centralized", data.seed, stage1_root)
+    src = stage1_source("centralized", data.seed, stage1_root, exclude=data.exclude)
     model = new_dmg_model(data.seed, src["best_model"])
     w = data.weights()
     hub = DmgHub(data, "centralized", device)
     try:
         val_eval = hub.val_evaluator(lambda c: w)
         mgr = ckpt_manager(f"{tag}_seed{data.seed}", git,
-                           run_signature("centralized", data.seed, src["best_model"], lr=lr, epochs=epochs), ckpt_base)
+                           run_signature("centralized", data.seed, src["best_model"], lr=lr, epochs=epochs,
+                                         **holdout_signature(data.exclude)), ckpt_base)
         best_path = mgr.dir / "best_model.pt"
 
         def on_epoch_end(epoch, m, extra):
@@ -386,7 +399,7 @@ def run_fedavg_ft(data, lr, ft_epochs, device, git, ckpt_base, tag, stage1_root,
 
 def run_fedavg(data, lr, rounds, device, git, ckpt_base, tag, stage1_root, max_rounds_this_call=None,
                val_every=VAL_EVERY):
-    src = stage1_source("fedavg", data.seed, stage1_root)
+    src = stage1_source("fedavg", data.seed, stage1_root, exclude=data.exclude)
     model = new_dmg_model(data.seed, src["best_model"])
     w = data.weights()
     hub = DmgHub(data, "fedavg", device)
@@ -395,7 +408,8 @@ def run_fedavg(data, lr, rounds, device, git, ckpt_base, tag, stage1_root, max_r
                           weight_decay=COMMON["weight_decay"], num_workers=COMMON["num_workers"], seed=data.seed,
                           max_rounds_this_call=max_rounds_this_call, val_every=val_every)
         mgr = ckpt_manager(f"{tag}_seed{data.seed}", git, run_signature("fedavg", data.seed, src["best_model"], lr=lr,
-                                                                        rounds=rounds, E=LOCAL_EPOCHS), ckpt_base)
+                                                                        rounds=rounds, E=LOCAL_EPOCHS,
+                                                                        **holdout_signature(data.exclude)), ckpt_base)
         mgr.every = 1
         st = run_seg_fedavg(model, data.train, hub.val_evaluator(lambda c: w), cfg, weighted_ce_loss(w), device,
                             ckpt=mgr, loader=hub.loader, prefix="train/", batch_to_io=dmg_batch_to_io)
@@ -423,7 +437,8 @@ def write_run(run_dir: Path, method: str, res: dict, buildings: dict, data: DmgD
         (run_dir / f"buildings_{name}.json").write_text(json.dumps(recs), encoding="utf-8")
     write_metrics(run_dir / "metrics.json", {**res, "protocol": PROTOCOL, "training_git": git}, seed=data.seed,
                   config={**COMMON, **extra_cfg, "method": method, "lr": lr,
-                          "split_file": f"data/splits/silo2_seed{data.seed}.json"},
+                          "split_file": f"data/splits/silo2_seed{data.seed}.json",
+                          "exclude_clients": list(data.exclude)},
                   split_sizes=data.split_sizes(), runtime_s=runtime)
 
 
@@ -740,7 +755,12 @@ def main() -> None:
     ap.add_argument("--diagnostics", action="store_true", help="pre-registered D1 (experiments.silo2_dmg_diag)")
     ap.add_argument("--ablation", choices=["A1"], help="post-hoc A1: local-only with pooled class weights (seed 0)")
     ap.add_argument("--building-probs", action="store_true",
-                    help="inference only: per-building class probabilities from the best models (--seeds)")
+                    help="inference only: per-building class probabilities from the best models (--seeds); with "
+                         "--exclude-clients: every pair of the excluded event, hold-out and headline local models")
+    ap.add_argument("--exclude-clients", nargs="+", default=[],
+                    help="leave-one-event-out (docs/LEAVE_PALU_OUT.md): train without these clients, from the same "
+                         "hold-out's stage 1; own result dir (results/silo2_lpo_dmg for palu-tsunami), checkpoint "
+                         "tag and resume signature; the headline lr; centralized and fedavg only")
     add_threads_arg(ap)
     args = ap.parse_args()
     apply_threads(args.threads)
@@ -754,6 +774,11 @@ def main() -> None:
     global SWEEP_EPOCHS
     SWEEP_EPOCHS = args.sweep_epochs or SWEEP_EPOCHS
     COMMON["ckpt_every_steps"] = args.ckpt_every or COMMON["ckpt_every_steps"]
+    exclude = normalise(args.exclude_clients)
+    check_methods(args.method, exclude)
+    if exclude and any((args.lr_sweep, args.measure, args.reproject, args.edge_check, args.sensitivity,
+                        args.diagnostics, args.ablation, args.class_stats)):
+        raise SystemExit("--exclude-clients is defined only for --method centralized/fedavg and --building-probs")
     git = require_clean_tree(args.allow_dirty)
     if args.class_stats:
         class_stats(args.seeds)
@@ -763,9 +788,12 @@ def main() -> None:
         return
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     smoke_root = Path(tempfile.gettempdir())
-    out_root = EXPERIMENT_DIR if args.smoke is None else smoke_root / "urbanfl_smoke_silo2_dmg"
+    headline_root = EXPERIMENT_DIR if args.smoke is None else smoke_root / "urbanfl_smoke_silo2_dmg"
+    out_root = (RESULTS_DIR / holdout_dir("silo2_dmg", exclude) if args.smoke is None
+                else smoke_root / ("urbanfl_smoke_" + holdout_dir("silo2_dmg", exclude)))
     stage1_root = Path(args.stage1_root) if args.stage1_root else (
-        STAGE1_DIR if args.smoke is None else smoke_root / "urbanfl_smoke_silo2_loc")
+        RESULTS_DIR / holdout_dir("silo2_loc", exclude) if args.smoke is None
+        else smoke_root / ("urbanfl_smoke_" + holdout_dir("silo2_loc", exclude)))
     if args.measure:
         measure(device, git, args.checkpoint_dir, stage1_root)
         return
@@ -786,21 +814,25 @@ def main() -> None:
         run_diagnostics(device, git, stage1_root, args.smoke, out_root)
         return
     if args.building_probs:
-        from experiments.silo2_dmg_probs import run_building_probs
-        run_building_probs(args.seeds, device, git, args.smoke, out_root)
+        from experiments.silo2_dmg_probs import run_building_probs, run_holdout_probs
+        if exclude:
+            run_holdout_probs(args.seeds, device, git, exclude, args.smoke, out_root, headline_root)
+        else:
+            run_building_probs(args.seeds, device, git, args.smoke, out_root)
         return
     if args.ablation == "A1":
         run_ablation_a1(device, git, args.checkpoint_dir, stage1_root, args.smoke,
                         (args.epochs or 1) if args.smoke is not None else None, out_root)
         return
-    choice = _load(out_root / "lr_sweep" / "choice.json")
+    # hold-out runs use the frozen headline lr (the committed sweep), also in smoke tests
+    choice = _load((EXPERIMENT_DIR if exclude else out_root) / "lr_sweep" / "choice.json")
     if choice is None:
         raise FileNotFoundError("run the lr sweep first (--lr-sweep)")
     lr = choice["lr"]
     epochs, rounds = (EPOCHS, ROUNDS) if args.smoke is None else (args.epochs or 1, args.rounds or 1)
     ft_epochs = FT_EPOCHS if args.smoke is None else min(FT_EPOCHS, epochs)
     for seed in args.seeds:
-        data = DmgData(seed, args.smoke)
+        data = DmgData(seed, args.smoke, exclude)
         for method in args.method or []:
             run_dir = out_root / f"{method}_seed{seed}"
             if completed(run_dir, git, allow_dirty=args.smoke is not None):
@@ -809,11 +841,12 @@ def main() -> None:
             t0 = time.perf_counter()
             ck = args.checkpoint_dir
             if method == "centralized":
-                res, b = run_centralized(data, lr, epochs, device, git, ck, "centralized", stage1_root)
+                res, b = run_centralized(data, lr, epochs, device, git, ck, holdout_tag("centralized", exclude),
+                                         stage1_root)
             elif method == "local_only":
                 res, b = run_local_only(data, lr, epochs, device, git, ck, "local_only", stage1_root)
             elif method == "fedavg":
-                res, b = run_fedavg(data, lr, rounds, device, git, ck, "fedavg", stage1_root)
+                res, b = run_fedavg(data, lr, rounds, device, git, ck, holdout_tag("fedavg", exclude), stage1_root)
             else:
                 res, b = run_fedavg_ft(data, lr, ft_epochs, device, git, ck, "fedavg_ft", stage1_root, out_root)
             extra_cfg = {"fedavg": {"rounds": rounds, "local_epochs": LOCAL_EPOCHS},

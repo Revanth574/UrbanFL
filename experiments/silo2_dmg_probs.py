@@ -135,3 +135,92 @@ def run_building_probs(seeds: list[int], device, git, limit=None, out_root=None)
         finally:
             hub.close()
     return summary
+
+
+# ── leave-one-event-out: every pair of the excluded event (docs/LEAVE_PALU_OUT.md) ──────────────────────────────
+
+def holdout_models(seed: int, exclude, out_root: Path, headline_root: Path) -> dict[str, dict]:
+    """name -> {"dmg": path, "loc": path, "source": metrics path}: the hold-out centralized and FedAvg best models
+    (with their own stage-1 models) and every headline local-only model of a client that is not excluded."""
+    from src.fl.holdout import HOLDOUT_METHODS, normalise
+    ex = list(normalise(exclude))
+    models = {}
+    for mth in HOLDOUT_METHODS:
+        src = out_root / f"{mth}_seed{seed}" / "metrics.json"
+        run = _load(src)
+        if run is None:
+            raise FileNotFoundError(f"hold-out probabilities need the finished run {src}")
+        if run["config"].get("exclude_clients") != ex:
+            raise ValueError(f"{src} excluded {run['config'].get('exclude_clients')}, expected {ex}")
+        m = run["metrics"]
+        models[f"{mth}_holdout"] = {"dmg": str(Path(m["checkpoint_dir"]) / "best_model.pt"),
+                                    "loc": m["stage1_source"]["best_model"], "source": str(src)}
+    src = headline_root / f"local_only_seed{seed}" / "metrics.json"
+    run = _load(src)
+    if run is None:
+        raise FileNotFoundError(f"hold-out probabilities need the headline local-only run {src}")
+    for client, sel in sorted(run["metrics"]["selection"].items()):
+        if client not in ex:
+            models[f"local_only:{client}"] = {"dmg": str(Path(sel["checkpoint_dir"]) / "best_model.pt"),
+                                              "loc": sel["loc_model"], "source": str(src)}
+    return models
+
+
+def run_holdout_probs(seeds: list[int], device, git, exclude, limit=None, out_root=None, headline_root=None) -> dict:
+    """Per-building class probabilities on EVERY pair of each excluded event (train + val + test of its same-disaster
+    split; none was seen by these models), from the hold-out centralized / FedAvg models and the headline local-only
+    models of the other clients. The .npz goes to the C:/data store (src/fl/probs.py::save_arrays) with its path and
+    SHA-256 in metrics.json; smoke runs keep it under their temporary out_root.
+
+    npz columns (one row per building and model): model, event, pair_id, split, uid, true, n_px, frac_localised,
+    probs [n, 4] (DAMAGE_CLASSES order; NaN for a building with no own pixel)."""
+    import torch
+
+    from experiments.silo2_dmg import COMMON
+    from src.fl.checkpoint import file_sha256
+    from src.fl.client_loader import PersistentClientLoader
+    from src.fl.probs import save_arrays, store_records
+    from src.fl.xbd_data import XBDPairDataset
+    out_root, headline_root = Path(out_root), Path(headline_root)
+    device = torch.device(device)
+    summary = {}
+    for seed in seeds:
+        t0 = time.perf_counter()
+        data = DmgData(seed, limit, exclude)
+        events = sorted(data.excluded_ids)
+        models = holdout_models(seed, exclude, out_root, headline_root)
+        sets = {f"all/{e}": XBDPairDataset(data.dir, data.excluded_ids[e], "damage") for e in events}
+        loader = PersistentClientLoader(sets, {k: COMMON["eval_batch_size"] for k in sets}, COMMON["num_workers"],
+                                        seed_of=lambda key: seed, pin_memory=device.type == "cuda",
+                                        loader_seed=seed * 1_000_003 + 19)
+        nested = {}
+        try:
+            for name, mp in models.items():
+                loc = load_unet(mp["loc"]).to(device)
+                dmg = _load_dmg(mp["dmg"]).to(device)
+                nested[name] = building_probabilities(loc, dmg, loader, "all/", events, data.dir, device)
+                del loc, dmg
+                if device.type == "cuda":
+                    torch.cuda.empty_cache()
+        finally:
+            loader.close()
+        arr = flatten(nested, per_model=True)
+        arr["split"] = np.asarray([data.excluded_split[e][p] for e, p in zip(arr["event"], arr["pair_id"])], dtype=str)
+        out_dir = out_root / "building_probs_all_pairs" / f"seed{seed}"
+        rec = save_arrays(out_dir / "probs_all_pairs.npz", arr, root=out_root if limit is not None else None)
+        info = {name: {**mp, "dmg_sha256": file_sha256(mp["dmg"]), "loc_sha256": file_sha256(mp["loc"])}
+                for name, mp in models.items()}
+        write_metrics(out_dir / "metrics.json",
+                      {"purpose": "leave-one-event-out: per-building class probabilities on every pair of the "
+                                  "excluded event(s) (docs/LEAVE_PALU_OUT.md)",
+                       "excluded_events": events, "pairs": {e: len(data.excluded_ids[e]) for e in events},
+                       "pairs_by_split": {e: {s: sum(1 for p in data.excluded_ids[e] if data.excluded_split[e][p] == s)
+                                              for s in ("train", "val", "test")} for e in events},
+                       "models": info, "classes": list(DAMAGE_CLASSES), "rows": int(len(arr["uid"])),
+                       **store_records(all_pairs=rec), "training_git": git},
+                      seed=seed, config={"exclude_clients": events, "smoke_limit": limit},
+                      split_sizes=data.split_sizes(), runtime_s=time.perf_counter() - t0)
+        summary[f"seed{seed}"] = {"models": len(models), "rows": int(len(arr["uid"])), "store": rec}
+        print(f"hold-out building probs seed {seed}: {len(models)} models, {len(arr['uid'])} rows -> {rec['path']}",
+              flush=True)
+    return summary
