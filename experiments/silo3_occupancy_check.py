@@ -5,7 +5,7 @@ calibrate, the GHS-POP occupancy that goes into the planner.
   (a) GHS-POP population inside the OSM Kota Palu boundary vs the BPS 2018 population (Kota Palu Dalam Angka 2019,
       Table 3.1.4; the municipal 2018 population PROJECTION, not a census). If the ratio is off by more than 25%, the
       run stops (exit 2) before occupancy enters the planner.
-  (b) Per kecamatan (OSM admin_level 6): GHS-POP population vs BPS population, and the implied persons per xBD
+  (b) Per kecamatan (OSM admin_level 6, names corrected by O.load_kecamatan): GHS-POP population vs BPS population, and the implied persons per xBD
       building (GHS-POP allocated to buildings by footprint area) next to BPS persons per household
       (population / households). Buildings are not households.
   (c) Hospitals: the cleaned OSM hospital layer per kecamatan vs BPS Table 4.2.4 (2018 counts of general and
@@ -24,8 +24,9 @@ import time
 
 import numpy as np
 
-from src.fl.utils import RESULTS_DIR, require_clean_tree, write_metrics
+from src.fl.utils import RESULTS_DIR, require_clean_tree, require_dedicated_worktree, write_metrics
 from src.planner import occupancy as O
+from src.planner import facilities as F
 from src.planner.facilities import load_osm
 
 EVENT = "palu-tsunami"
@@ -52,14 +53,16 @@ def main() -> None:
     from shapely.geometry import Point
     ap = argparse.ArgumentParser()
     ap.add_argument("--allow-dirty", action="store_true")
+    ap.add_argument("--allow-main-tree", action="store_true", help="smoke only: run from the main checkout")
     a = ap.parse_args()
-    git = require_clean_tree(a.allow_dirty)
+    git = {**require_clean_tree(a.allow_dirty), **require_dedicated_worktree(a.allow_main_tree)}  # START provenance
     t0 = time.perf_counter()
     adm = gpd.read_file(O.EXT / "osm" / f"{EVENT}_admin_boundaries.geojson")
     adm = adm[adm.geom_type.isin(["Polygon", "MultiPolygon"]) & adm["admin_level"].astype(str).isin(["5", "6"])]
     kota = adm[(adm["admin_level"].astype(str) == "5") & (adm["name"] == "Palu")].geometry.iloc[0]
-    kec = {O.kecamatan_name(n): g for n, g, lvl in zip(adm["name"], adm.geometry, adm["admin_level"].astype(str))
-           if lvl == "6"}
+    kec_rec = O.load_kecamatan(EVENT)                     # documented OSM name corrections applied
+    kec = {k["name"]: k["geometry"] for k in kec_rec}
+    relabelled = {k["name"]: {"osm_name": k["osm_name"], "osm_relation": int(k["id"])} for k in kec_rec if k["corrected"]}
     hh = {r["kecamatan"]: r for r in _bps_csv("bps_palu_2019_table_3_1_4_households_2018.csv")}
     hosp_bps = {r["kecamatan"]: r for r in _bps_csv("bps_palu_2019_table_4_2_4_health_facilities.csv")}
     pop, transform = O.ghs_grid(EVENT, kota.bounds)
@@ -95,10 +98,20 @@ def main() -> None:
     utm_h = str(utm)
     h = load_osm(O.EXT / "osm" / f"{EVENT}_facilities_25km.geojson", utm_h, beds_default=50)
     h_ll = gpd.GeoSeries(gpd.points_from_xy(h.xy[:, 0], h.xy[:, 1]), crs=utm_h).to_crs("EPSG:4326")
+    raw = gpd.read_file(O.EXT / "osm" / f"{EVENT}_facilities_25km.geojson")
+    rc = raw.to_crs(utm_h).geometry.centroid
+    tag_cols = [c for c in raw.columns if c not in ("geometry", "element", "id")]
     osm_by = {}
-    for name, p in zip(h.name, h_ll):
+    for name, xy, p in zip(h.name, h.xy, h_ll):
         where = next((k for k, g in kec.items() if g.contains(p)), "outside Kota Palu")
-        osm_by.setdefault(where, []).append({"name": name, "kind": facility_kind(name)})
+        d = np.hypot(rc.x.to_numpy() - xy[0], rc.y.to_numpy() - xy[1])
+        src = [j for j in range(len(raw)) if d[j] < 1e-6 or
+               (d[j] <= F.MERGE_SAME_NAME_M and F._norm(name) and F._norm(raw["name"].iloc[j]) == F._norm(name))]
+        osm_by.setdefault(where, []).append({
+            "name": name, "kind": facility_kind(name), "lon": round(float(p.x), 6), "lat": round(float(p.y), 6),
+            "osm_features": [{"element": raw["element"].iloc[j], "id": int(raw["id"].iloc[j]),
+                              "tags": {c: raw[c].iloc[j] for c in tag_cols if raw[c].iloc[j] is not None
+                                       and raw[c].iloc[j] == raw[c].iloc[j]}} for j in src]})
     c_res = {}
     for name in sorted(set(hosp_bps) | set(osm_by)):
         if name == "Kota Palu":
@@ -116,12 +129,13 @@ def main() -> None:
     out = RESULTS_DIR / "silo3_plan" / "occupancy_check" / EVENT
     write_metrics(out / "metrics.json",
                   {"a_kota_total": a_res, "b_by_kecamatan": b_res, "c_hospitals": c_res, "training_git": git,
+                   "kecamatan_relabelled": relabelled,
                    "limitations": ["GHS-POP is residential population: people at the coast at ~18:02 local time on "
                                    "28 Sep 2018 are missed (to verify)",
                                    "BPS 2018 figures are a municipal projection, not a census",
                                    "OSM boundaries and facilities are today's map"]},
                   seed=0, config={"event": EVENT, "max_ratio_off": MAX_RATIO_OFF, "ghs": O.ghs_paths(EVENT)},
-                  split_sizes={"xbd_buildings": len(keys)}, runtime_s=time.perf_counter() - t0)
+                  split_sizes={"xbd_buildings": len(keys)}, runtime_s=time.perf_counter() - t0, git_start=git)
     print(f"(a) GHS-POP in Kota Palu {ghs_kota:,.0f} vs BPS {bps_kota:,} -> ratio {ratio:.3f}")
     for name, r in b_res.items():
         if isinstance(r, dict):

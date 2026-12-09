@@ -116,3 +116,46 @@ def region_occupants(event: str, region_keys: list[tuple[str, str]]) -> tuple[np
 
 def kecamatan_name(name: str) -> str:
     return re.sub(r"^\s*Kecamatan\s+", "", str(name)).strip()
+
+
+# Documented data corrections to OSM admin_level-6 names, keyed by OSM relation id: (name in OSM, correct name).
+# Palu (decision of 2026-12-09; docs/SILO3_V2_PLAN.md, "Kecamatan area check"): OSM has the names Palu Barat and
+# Ulujadi on each other's polygons. Evidence: the BPS map (Kota Palu Dalam Angka 2019, p. iii) draws Ulujadi as the
+# large area west of the bay and Palu Barat as the small one at the head of the bay; BPS Table 2.2.4 lists Ulujadi's
+# kelurahan as the west-coast villages (Buluri, Donggala Kodi, Kabonena, Silae, Tipo, Watusampu); the areas match
+# BPS Table 1.1.1 only when swapped (8.07 vs 8.28 km2). The OSM name is checked before relabelling, so a corrected
+# OSM extract makes the loader fail instead of swapping the names back.
+KECAMATAN_RELABEL = {
+    "palu-tsunami": {4274696: ("Palu Barat", "Ulujadi"), 4278549: ("Ulujadi", "Palu Barat")},
+}
+
+
+def relabel_kecamatan(event: str, records: list[dict]) -> list[dict]:
+    """records: {"id": OSM relation id, "name": OSM name (with or without "Kecamatan "), ...}. Returns copies with
+    "name" = the corrected kecamatan name, "osm_name" and "corrected" (bool)."""
+    fixes = KECAMATAN_RELABEL.get(event, {})
+    seen, out = set(), []
+    for r in records:
+        osm = kecamatan_name(r["name"])
+        rid = int(r["id"])
+        name = osm
+        if rid in fixes:
+            expected, name = fixes[rid]
+            if osm != expected:
+                raise ValueError(f"OSM relation {rid} is now named {osm!r}, not {expected!r}: the documented "
+                                 "relabel no longer applies; re-check the kecamatan area check before running")
+            seen.add(rid)
+        out.append({**r, "name": name, "osm_name": osm, "corrected": rid in fixes})
+    if missing := set(fixes) - seen:
+        raise ValueError(f"OSM relations {sorted(missing)} named in KECAMATAN_RELABEL[{event!r}] are missing")
+    return out
+
+
+def load_kecamatan(event: str) -> list[dict]:
+    """The event's OSM admin_level-6 polygons (lon/lat) with the documented name corrections applied:
+    [{"id", "name", "osm_name", "corrected", "geometry"}]."""
+    import geopandas as gpd
+    adm = gpd.read_file(EXT / "osm" / f"{event}_admin_boundaries.geojson")
+    adm = adm[adm.geom_type.isin(["Polygon", "MultiPolygon"]) & (adm["admin_level"].astype(str) == "6")]
+    return relabel_kecamatan(event, [{"id": i, "name": n, "geometry": g}
+                                     for i, n, g in zip(adm["id"], adm["name"], adm.geometry)])

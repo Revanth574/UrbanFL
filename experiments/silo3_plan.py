@@ -63,7 +63,7 @@ class Context:
         self.region = load_region(event, seed)
         reg = self.region
         self.occ_ghs, self.occ_info = O.region_occupants(event, list(zip(reg.pair_id, reg.uid)))
-        self.occ_hh = household_occupants(reg)
+        self.occ_hh, self.occ_hh_info = household_occupants(reg)
         self.net = R.load_graphml(O.EXT / "osm" / f"{event}_drive_planner.graphml", reg.crs, "ID")
         self.lscc = largest_scc(self.net)
         self.hosp = F.load_osm(O.EXT / "osm" / f"{event}_facilities_25km.geojson", reg.crs, beds_default=50)
@@ -84,21 +84,28 @@ class Context:
                        "buildings_with_runup_within_5km": int(np.isfinite(self.H).sum())}
 
 
-def household_occupants(reg) -> np.ndarray:
-    """Variant: BPS kecamatan persons per household x 1 household per building (city value outside the kecamatan)."""
+def household_occupants(reg) -> tuple[np.ndarray, dict]:
+    """Variant: BPS kecamatan persons per household x 1 household per building (city value outside the kecamatan).
+    Kecamatan polygons come from O.load_kecamatan (documented OSM name corrections applied). Also returns the
+    variant's inputs: buildings and persons per household per kecamatan."""
     import geopandas as gpd
     with open(O.EXT / "bps_palu" / "bps_palu_2019_table_3_1_4_households_2018.csv", encoding="utf-8") as f:
         hh = {r["kecamatan"]: float(r["persons_per_household"])
               for r in csv.DictReader(line for line in f if not line.startswith("#"))}
-    adm = gpd.read_file(O.EXT / "osm" / f"{reg.event}_admin_boundaries.geojson")
-    adm = adm[adm.geom_type.isin(["Polygon", "MultiPolygon"]) & (adm["admin_level"].astype(str) == "6")]
     pts = gpd.GeoSeries(gpd.points_from_xy(reg.lonlat[:, 0], reg.lonlat[:, 1]), crs="EPSG:4326")
     out = np.full(reg.n, hh["Kota Palu (total)"])
-    for name, g in zip(adm["name"], adm.geometry):
-        k = O.kecamatan_name(name)
-        if k in hh:
-            out[pts.within(g).to_numpy()] = hh[k]
-    return out
+    assigned = np.zeros(reg.n, bool)
+    info = {}
+    for k in O.load_kecamatan(reg.event):
+        if k["name"] in hh:
+            inside = pts.within(k["geometry"]).to_numpy()
+            out[inside] = hh[k["name"]]
+            assigned |= inside
+            info[k["name"]] = {"buildings": int(inside.sum()), "persons_per_household": hh[k["name"]],
+                               "osm_name": k["osm_name"], "relabelled": k["corrected"]}
+    info["outside_kecamatan_city_value"] = {"buildings": int((~assigned).sum()),
+                                            "persons_per_household": hh["Kota Palu (total)"]}
+    return out, info
 
 
 def largest_scc(net) -> np.ndarray:
@@ -264,6 +271,7 @@ def main() -> None:
                         rr.pop("regret_per_draw", None)
     ctx_info = {s: {"region_stats": region_stats(c), "region": c.region.dropped, "detected": {m: int(c.region.detected[m].sum()) for m in METHODS},
                     "true_states": np.bincount(c.region.state, minlength=4).tolist(), "occupancy": c.occ_info,
+                    "household_variant_inputs": c.occ_hh_info,
                     "lscc_nodes": int(len(c.lscc)), "graph_nodes": int(c.net.n_nodes),
                     "far_facilities": c.far_facilities, "hospital_cleaning": c.hosp.cleaning, "runups": c.runups}
                 for s, c in ctxs.items()}
