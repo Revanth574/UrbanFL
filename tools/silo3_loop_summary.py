@@ -18,9 +18,11 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
-LOOPS = {"priority": "open loop (ablation)", "closed": "closed loop (primary)"}
+LOOP_LABELS = {"priority": "open loop (ablation)", "closed": "closed loop (primary)",
+               "closed_sweep": "closed loop + sweep fallback (post-hoc ablation)"}
 SHORT = {"untreated_24h": "untreated 24 h", "untreated_72h": "untreated 72 h",
-         "mean_ttt_all_24h_min": "restricted mean 24 h (min)", "mean_ttt_all_72h_min": "restricted mean 72 h (min)"}
+         "mean_ttt_all_24h_min": "restricted mean 24 h (min)", "mean_ttt_all_72h_min": "restricted mean 72 h (min)",
+         "untreated_reachable_24h": "reachable untreated 24 h", "untreated_reachable_72h": "reachable untreated 72 h"}
 
 
 def _ms(vals: list, nd: int = 2) -> str:
@@ -63,6 +65,7 @@ def summarise(m: dict) -> str:
     default = met["variants"]["default"]["per_seed"]
     seeds = sorted(default, key=int)
     start, write = provenance(m)
+    LOOPS = {lp: LOOP_LABELS[lp] for lp in cfg.get("loops", ("priority", "closed"))}
     L = [f"# Planner loop summary: {cfg['event']}", "",
          f"Source: `results/silo3_plan/{cfg['event']}/e2e/metrics.json`; run started at commit "
          f"{start['commit'][:7]} (dirty: {start['dirty']}; the write-time record is "
@@ -84,6 +87,17 @@ def summarise(m: dict) -> str:
     for loop, label in LOOPS.items():
         o = lambda k: [default[s]["results"]["oracle"][loop]["outcomes"][k] for s in seeds]  # noqa: E731
         L.append(f"| {label} | {_ms(o('n_patients'), 1)} | " + " | ".join(_ms(o(k)) for k in primary) + " |")
+    if "unreachable_patients" in default[seeds[0]]["results"]["oracle"]["closed"]["outcomes"]:
+        L += ["", "## 2b. Untreated patients split (default; absolute, mean ± sd over seeds)", "",
+              "Unreachable = patients in zones cut off on the true graph; the same for every input on a draw, so the "
+              "regret of reachable untreated equals the regret of untreated.", "",
+              "| loop | input | unreachable | reachable untreated 24 h | reachable untreated 72 h | untreated 72 h |",
+              "|---|---|---|---|---|---|"]
+        for loop, label in LOOPS.items():
+            for inp in inputs:
+                o = lambda k: [default[s]["results"][inp][loop]["outcomes"][k] for s in seeds]  # noqa: E731
+                L.append(f"| {label} | {inp} | {_ms(o('unreachable_patients'))} | {_ms(o('untreated_reachable_24h'))} | "
+                         f"{_ms(o('untreated_reachable_72h'))} | {_ms(o('untreated_72h'))} |")
     L += ["", "## 3. Sign robustness across the variants (regret difference A − B; negative = A better)", "",
           "| loop | comparison | outcome | default mean ± sd over seeds | holds in all variants | variants disagreeing |",
           "|---|---|---|---|---|---|"]
@@ -110,6 +124,28 @@ def summarise(m: dict) -> str:
                  f"{rs['share_major_destroyed_with_runup_within_5km']:.1%} | {rs['share_major_destroyed_beyond_L']:.1%} | "
                  f"{hs['share_major_destroyed_depth_gt0']:.1%} / {hs['share_no_damage_depth_gt0']:.1%} | "
                  f"{d['hazard_prior_auc_major_destroyed']:.3f} |")
+    if "true_cut_off" in default[seeds[0]]:
+        L += ["", "## 5. Zones cut off on the true graph (default)", "",
+              "| seed | zones | of all zones | buildings | oracle expected demand | patients (mean over draws) |",
+              "|---|---|---|---|---|---|"]
+        for s in seeds:
+            c = default[s]["true_cut_off"]
+            L.append(f"| {s} | {c['zones']} | {default[s]['zones']} | {c['buildings']:,} | "
+                     f"{c['oracle_expected_demand']:.2f} | {c['patients_mean_over_draws']:.2f} |")
+        L += ["", "## 6. Exploratory: cut-off detection per input (default)", "",
+              "Predicted: zones the input believes are cut off with its expected demand > 0. True: zones cut off on "
+              "the true graph with oracle expected demand > 0. Descriptive only.", "",
+              "| input | " + " | ".join(f"seed {s}: TP / FP / FN, precision, recall" for s in seeds) + " |",
+              "|---" * (len(seeds) + 1) + "|"]
+        f = lambda v: "n/a" if v is None else f"{v:.2f}"  # noqa: E731
+        for inp in [i for i in inputs if i != "oracle"]:
+            cells = []
+            for s in seeds:
+                d = default[s]["cut_off_detection"][inp]
+                cells.append(f"{d['true_positive']} / {d['false_positive']} / {d['false_negative']}, "
+                             f"{f(d['precision'])}, {f(d['recall'])}")
+            L.append(f"| {inp} | " + " | ".join(cells) + " |")
+        L.append("| (true zones) | " + " | ".join(str(default[s]["cut_off_detection"]["true_zones"]) for s in seeds) + " |")
     return "\n".join(L) + "\n"
 
 
