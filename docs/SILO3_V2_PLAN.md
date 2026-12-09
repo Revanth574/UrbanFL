@@ -593,6 +593,64 @@ Both changes are disclosed in the paper's methods. The open loop stays, as an ab
   seeds.**
 - **Open loop:** re-run with 200 draws, unchanged otherwise.
 
+### Diagnosis and pre-registered additions: 2026-12-09, committed before the planner-freeze run
+
+**Diagnosis of the closed loop** (`tools/silo3_zero_belief.py`, `results/silo3_plan/palu-tsunami/diagnosis`, clean
+4afda71, default assumptions). It reproduces the committed closed-loop untreated regrets exactly, per seed and input.
+- **FedAvg+FT's 8.50 does not come from zero beliefs.** Per seed it is 21.16 / 4.33 / 0.01.
+  - FT has no zero-belief zone with true demand in any seed.
+  - The loss is in zones FT believes are cut off that are reachable on the true graph. Its damage probabilities
+    close roads under the closure rule, and the closed loop never sends a team to a zone believed unreachable.
+  - Seed 0: 4 zones believed cut off, 2 truly cut off. The other 2 hold 26.95 patients on average, never picked up.
+    Seed 1: 5 believed, 4 truly; the fifth holds 4.33.
+- **Zero-belief zones with true demand:**
+  - centralized: one zone in seeds 0 and 1 (0.76 and 0.12 patients). The cause is the stage-1 mask: all 2–3
+    buildings undetected;
+  - hazard prior: 11 / 14 / 8 zones (depth 0, so no damage predicted), holding 13.4 / 33.1 / 1.7 reachable patients;
+  - none from the demand computation: every zone has occupants.
+- **Regret is never clipped** (plain differences). Negative per-draw regret occurs because the oracle uses the same
+  greedy rule and is not an optimum:
+  - closed loop: on time to treatment only;
+  - open loop: also on untreated.
+- **Beds bind in seed 0** (65 beds, 70.1 patients). The closed-loop oracle leaves 5.79 patients in reachable zones
+  through no-bed drops.
+
+**Pre-registered additions** (code in this commit; the rules above stay primary and unchanged):
+1. **Occupancy-only input (`occupancy_only`).**
+   - Belief per building = occupants × the region-wide mean ambulance-demand rate per occupant under the true damage,
+     r̄ = Σ occ·rate(true state) / Σ occ.
+   - It has the oracle's expected total but no damage location, every building is "detected", and its roads are
+     believed intact.
+   - It tests whether damage information beats knowing where people live.
+   - New comparisons: each Silo 2 method vs occupancy_only, and hazard vs occupancy_only.
+2. **Sweep-fallback ablation (`closed_sweep`), labelled post-hoc.**
+   - Same as the closed loop, except: when every remaining zone the input believes reachable has zero belief, an idle
+     team goes to the nearest (believed minutes) unvisited zone no team is heading to. Patients found there are
+     served as usual. Zones the input believes are cut off are not swept.
+   - Regret is against the oracle under the same rule.
+   - From the diagnosis it is NOT expected to change FedAvg+FT's loss, which sits in zones it believes are cut off.
+3. **Fleet size:** already varied. `ambulances_per_base` is in the x0.5 / x2 grid: 7 / 13 / 27 teams for 13 bases.
+   Nothing added.
+4. **Reachable vs unreachable untreated.**
+   - Per draw, `unreachable_patients` = patients in zones cut off on the true graph (unreachable from every base and
+     hospital, or no hospital reachable from them), the same for every input.
+   - `untreated_reachable_<h>` = untreated − unreachable. Its regret equals the untreated regret, because the
+     unreachable count is common to all inputs on a draw.
+   - Per seed: the cut-off zones (count, ids, buildings, oracle expected demand, mean patients).
+5. **Exploratory operator output: cut-off detection per input.**
+   - Predicted: zones the input believes are cut off with its expected demand > 0 ("needs non-road access").
+   - True: zones cut off on the true graph with oracle expected demand > 0.
+   - Reported: precision and recall per input and seed, in every variant. No conclusion rule; descriptive.
+6. **Time-to-treatment regret** (restricted mean, 24 h and 72 h), already primary, is reported for the closed loop
+   with its sign robustness next to untreated.
+7. **Unchanged:** the conclusion rule, 200 draws, 3 seeds, 30 variants. The household-size variant now uses the
+   corrected kecamatan names.
+
+**Palu is the development event.** The run after this commit (both loops, the sweep ablation, all inputs including
+occupancy_only, 200 draws, launched from the clean `UrbanFL-plan` worktree) is the last Palu design run. After it, the
+planner design is frozen at the tag `planner-freeze`. Harvey and the leave-Palu-out planner evaluations use it
+unchanged.
+
 ## 6. Next steps (when free commit memory > 3 GB; no planner code before approval)
 
 1. Write and commit `experiments/silo3_feasibility.py`, which records for both regions:

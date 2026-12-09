@@ -34,22 +34,28 @@ from src.planner import occupancy as O
 from src.planner import roads as R
 from src.planner.assumptions import SENSITIVE, Assumptions, as_record, fleet_size, scaled
 from src.planner.demand import by_zone, grid_zones, hazus_rates, one_hot, realise_patients
-from src.planner.dispatch import Layout
+from src.planner.dispatch import Layout, cut_off_zones
 from src.planner.region import METHODS, load_region
-from src.planner.regret import CLOSED, EQUITY_KEYS, REGRET_KEYS, evaluate_plans
+from src.planner.regret import CLOSED, EQUITY_KEYS, REGRET_KEYS, SWEEP, evaluate_plans
 
 SEEDS = (0, 1, 2)
-N_DRAWS = 200                              # same draws for every input and both loops (decision of 2026-12-06)
-RULES = ("priority", "nearest", "random", CLOSED)
-LOOPS = ("priority", CLOSED)                # open loop (ablation) and closed loop, each against its own oracle
+N_DRAWS = 200                              # same draws for every input and loop (decision of 2026-12-06)
+RULES = ("priority", "nearest", "random", CLOSED, SWEEP)
+# open loop (ablation), closed loop (primary) and the closed loop with sweep fallback (post-hoc ablation, 2026-12-09),
+# each against the oracle under the same rule
+LOOPS = ("priority", CLOSED, SWEEP)
 FAR_FACILITY_M = 500.0
-INPUTS = ("oracle", *METHODS, "hazard")
+# occupancy_only (pre-registered 2026-12-09): belief = occupants x the region-wide mean casualty rate, no damage
+# information, roads believed intact
+INPUTS = ("oracle", *METHODS, "occupancy_only", "hazard")
 OUTCOME_KEYS = ("untreated_24h", "untreated_72h", "mean_ttt_all_24h_min", "mean_ttt_all_72h_min",
                 "mean_ttt_24h_min", "mean_ttt_72h_min", "p90_ttt_24h_min", "wasted_trips", "no_bed",
-                "unreachable_visits", "n_patients")
+                "unreachable_visits", "n_patients", "unreachable_patients", "untreated_reachable_24h",
+                "untreated_reachable_72h")
 COMPARISONS = [("fedavg", "local_only"), ("fedavg", "centralized"), ("fedavg_ft", "local_only"),
                ("fedavg_ft", "centralized"), ("fedavg_ft", "fedavg"), ("local_only", "centralized")] + \
-              [(m, "hazard") for m in METHODS]
+              [(m, "hazard") for m in METHODS] + \
+              [(m, "occupancy_only") for m in METHODS] + [("hazard", "occupancy_only")]
 # primary regret outcomes: untreated patients, and the mean time to treatment over ALL patients with every untreated
 # patient counted at the horizon (restricted mean). The mean over treated patients only is reported, not primary.
 PRIMARY = ("untreated_24h", "untreated_72h", "mean_ttt_all_24h_min", "mean_ttt_all_72h_min")
@@ -158,20 +164,50 @@ def setup_seed(ctx: Context, a: Assumptions, occupancy: str = "ghs", option: str
         expected[name] = by_zone(occ * (p @ rate) * det, zone, nz)
         if name != "oracle":
             tt_plan[name] = R.travel_matrix(ctx.net, road_beliefs(ctx, p, a), places)
+    # occupancy_only (pre-registered 2026-12-09): occupants x the region-wide mean casualty rate per occupant under the
+    # true damage (so its total equals the oracle's expected total), no damage location; roads believed intact
+    rate_mean = float((occ * (truth @ rate)).sum() / occ.sum()) if occ.sum() > 0 else 0.0
+    expected["occupancy_only"] = by_zone(occ * rate_mean, zone, nz)
+    intact = one_hot(np.zeros(reg.n, np.int64))
+    beliefs["occupancy_only"] = (intact, np.ones(reg.n, bool))
+    tt_plan["occupancy_only"] = R.travel_matrix(ctx.net, road_beliefs(ctx, intact, a), places)
     draws = [by_zone(realise_patients(reg.state, occ, rate, seed=10_000 * reg.seed + d).astype(float), zone, nz)
              .round().astype(np.int64) for d in range(N_DRAWS)]
-    return {"occ": occ, "rate": rate, "zone": zone, "nz": nz, "lay": lay, "beds": beds, "fleet": fleet,
-            "truth": truth, "tt_true": tt_true, "depth": depth, "hz": hz, "beliefs": beliefs, "expected": expected,
-            "tt_plan": tt_plan, "draws": draws}
+    return {"occ": occ, "rate": rate, "rate_mean_true": rate_mean, "zone": zone, "nz": nz, "lay": lay, "beds": beds,
+            "fleet": fleet, "truth": truth, "tt_true": tt_true, "depth": depth, "hz": hz, "beliefs": beliefs,
+            "expected": expected, "tt_plan": tt_plan, "draws": draws}
+
+
+def cut_off_detection(S: dict) -> dict:
+    """Exploratory operator output (pre-registered 2026-12-09), per input: zones the input believes are cut off with
+    expected demand > 0 ("needs non-road access") vs the zones cut off on the true graph with oracle expected demand
+    > 0. Precision = TP / predicted, recall = TP / true (None when the denominator is 0)."""
+    lay = S["lay"]
+    true_set = cut_off_zones(S["tt_true"], lay) & (S["expected"]["oracle"] > 0)
+    out = {"true_zones": int(true_set.sum())}
+    for name in S["tt_plan"]:
+        pred = cut_off_zones(S["tt_plan"][name], lay) & (S["expected"][name] > 0)
+        tp = int((pred & true_set).sum())
+        out[name] = {"predicted": int(pred.sum()), "true_positive": tp, "false_positive": int((pred & ~true_set).sum()),
+                     "false_negative": int((~pred & true_set).sum()),
+                     "precision": tp / int(pred.sum()) if pred.any() else None,
+                     "recall": tp / int(true_set.sum()) if true_set.any() else None}
+    return out
 
 
 def run_seed(ctx: Context, a: Assumptions, occupancy: str = "ghs", option: str = "A", curve: str = "lahcene") -> dict:
     reg = ctx.region
     S = setup_seed(ctx, a, occupancy, option, curve)
     nz, lay, beds, fleet, tt_true, depth, hz = (S[k] for k in ("nz", "lay", "beds", "fleet", "tt_true", "depth", "hz"))
+    nh = lay.n_hospitals
     expected, draws = S["expected"], S["draws"]
+    cut = cut_off_zones(tt_true, lay)
     res = evaluate_plans(expected, draws, tt_true, lay, beds, fleet, a.on_scene_min, a.handover_min, RULES,
-                         seed=reg.seed, tt_plan=S["tt_plan"])
+                         seed=reg.seed, tt_plan=S["tt_plan"], true_cut_off=cut)
+    cut_info = {"zones": int(cut.sum()), "zone_ids": np.flatnonzero(cut).tolist(),
+                "buildings": int(np.isin(S["zone"], np.flatnonzero(cut)).sum()),
+                "oracle_expected_demand": float(expected["oracle"][cut].sum()),
+                "patients_mean_over_draws": float(np.mean([d[cut].sum() for d in draws]))}
     summ = {}
     for name in INPUTS:
         summ[name] = {}
@@ -182,7 +218,8 @@ def run_seed(ctx: Context, a: Assumptions, occupancy: str = "ghs", option: str =
                                 "outcomes": {k: mean(r["per_draw"], k) for k in OUTCOME_KEYS},
                                 "regret": {k: mean(r["regret_per_draw"], k) for k in REGRET_KEYS},
                                 "equity": {k: mean(r["equity_per_draw"], k) for k in EQUITY_KEYS},
-                                "regret_per_draw": {k: [x[k] for x in r["regret_per_draw"]] for k in PRIMARY}}
+                                **({"regret_per_draw": {k: [x[k] for x in r["regret_per_draw"]] for k in PRIMARY}}
+                                   if rule in LOOPS else {})}           # per-draw lists only where compared
     md_true = np.isin(reg.state, (2, 3))
     wet = depth > 0
     hazard_stats = {"share_buildings_depth_gt0": float(wet.mean()),
@@ -195,7 +232,9 @@ def run_seed(ctx: Context, a: Assumptions, occupancy: str = "ghs", option: str =
             "expected_demand_total": {k: float(v.sum()) for k, v in expected.items()},
             "realised_patients_mean": float(np.mean([d.sum() for d in draws])),
             "hazard_prior_auc_major_destroyed": Z.auc(hz[:, 2] + hz[:, 3], md_true),
-            "hazard_buildings_with_depth_gt0": int((depth > 0).sum()), "results": summ}
+            "hazard_buildings_with_depth_gt0": int((depth > 0).sum()), "true_cut_off": cut_info,
+            "occupancy_only_rate_mean": S["rate_mean_true"], "cut_off_detection": cut_off_detection(S),
+            "results": summ}
 
 
 def region_stats(ctx: Context) -> dict:
@@ -292,7 +331,14 @@ def main() -> None:
     write_metrics(out / "metrics.json",
                   {"labels": {"patients": "simulated (seeded Poisson draws from true damage)",
                               "demand": "Hazus EQ damage-state proxy (Palu 2018: earthquake + tsunami + liquefaction)",
-                              "osm": "today's map, not 2018's", "hazard": "tsunami-only prior (runups + Lahcene)"},
+                              "osm": "today's map, not 2018's", "hazard": "tsunami-only prior (runups + Lahcene)",
+                              "occupancy_only": "occupants x region-wide mean casualty rate under the true damage "
+                                                "(true total, no damage location); roads believed intact",
+                              "closed": "closed loop, rules of 2026-12-06 (primary)",
+                              "closed_sweep": "closed loop + sweep fallback: POST-HOC ablation (2026-12-09)",
+                              "priority": "open loop (ablation)",
+                              "cut_off_detection": "exploratory operator output",
+                              "pre_registration": "docs/SILO3_V2_PLAN.md, 'Diagnosis and pre-registered additions'"},
                    "context": ctx_info, "variants": runs, "robust_conclusions": robust,
                    "assumptions_default": as_record(base), "training_git": git},
                   seed=0, config={"event": a.event, "seeds": a.seeds, "n_draws": N_DRAWS, "rules": RULES,

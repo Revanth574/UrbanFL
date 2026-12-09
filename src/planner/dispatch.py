@@ -149,9 +149,21 @@ def execute(order: list[int], patients: np.ndarray, tt: np.ndarray, lay: Layout,
 ARRIVE, FREE = 0, 1                       # event kinds; at equal times arrivals (new information) come first
 
 
+def cut_off_zones(tt: np.ndarray, lay: Layout) -> np.ndarray:
+    """(Z,) bool: the zone is unreachable from every base and hospital, or no hospital is reachable from it. On the
+    true graph its patients cannot be treated by any input; on an input's believed graph the closed loop never sends a
+    team there."""
+    nz = lay.n_zones
+    origins = np.arange(nz, nz + lay.n_hospitals + lay.n_bases)
+    hosp = np.arange(nz, nz + lay.n_hospitals)
+    to_zone = np.isfinite(tt[np.ix_(origins, np.arange(nz))]).any(0)
+    to_hosp = np.isfinite(tt[np.ix_(np.arange(nz), hosp)]).any(1)
+    return ~(to_zone & to_hosp)
+
+
 def closed_loop(expected: np.ndarray, patients: np.ndarray, tt: np.ndarray, tt_belief: np.ndarray, lay: Layout,
                 beds: np.ndarray, fleet_size: int, on_scene_min: float, handover_min: float,
-                horizon_min: float = 72 * 60) -> dict:
+                horizon_min: float = 72 * 60, sweep: bool = False) -> dict:
     """Closed-loop dispatch on one patient draw (rules: docs/SILO3_V2_PLAN.md, 'Closed-loop dispatch', 2026-12-06).
 
     Beliefs are the input's continuous expected demand per zone (no rounding, no visit count). A free team takes the
@@ -160,7 +172,12 @@ def closed_loop(expected: np.ndarray, patients: np.ndarray, tt: np.ndarray, tt_b
     the zone's true patients are revealed and one is handled by the existing rules (nearest hospital with a free bed
     on the TRUE graph, handover); other zones are not updated. Travel always on the true graph (tt). A zone unreachable
     on the true graph from the team's place, or with no reachable free bed, is dropped. Teams stop when no zone has a
-    remaining belief > 0 or at the horizon. Returns the same fields as execute() plus n_dispatches."""
+    remaining belief > 0 or at the horizon. Returns the same fields as execute() plus n_dispatches.
+
+    sweep=True: the sweep-fallback ABLATION (post-hoc, pre-registered 2026-12-09; the rule above stays primary). When
+    every remaining zone the input believes reachable has zero belief, an idle team goes to the nearest (believed
+    minutes) unvisited zone that no team is heading to; on arrival its patients are revealed as usual. Zones the input
+    believes are cut off are not swept."""
     nz = lay.n_zones
     exp = np.clip(np.asarray(expected, dtype=np.float64), 0, None)
     left = np.asarray(patients, dtype=np.int64).copy()
@@ -205,8 +222,14 @@ def closed_loop(expected: np.ndarray, patients: np.ndarray, tt: np.ndarray, tt_b
             remaining[dropped] = 0.0
             score = zone_priority(remaining, tt_belief[loc, :nz], on_scene_min)
             z = int(np.argmax(score))
-            if not np.isfinite(score[z]):                       # nothing believed left anywhere reachable: stop
-                break
+            if not np.isfinite(score[z]):                       # nothing believed left anywhere reachable
+                if not sweep:
+                    break                                       # primary rule: stop
+                tb = tt_belief[loc, :nz]
+                cand = ~visited & ~dropped & (enroute == 0) & np.isfinite(tb)
+                if not cand.any():
+                    break
+                z = int(np.flatnonzero(cand)[np.argmin(tb[cand])])     # nearest first; ties: lowest zone id
             if not np.isfinite(tt[loc, z]):                     # cut off on the true graph: drop the zone, choose again
                 unreachable += 1
                 dropped[z] = True

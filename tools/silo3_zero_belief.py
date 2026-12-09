@@ -36,14 +36,7 @@ from src.planner.dispatch import closed_loop, outcomes
 TINY = 1e-6
 
 
-def cut_off(tt: np.ndarray, lay) -> np.ndarray:
-    """(Z,) bool: zone unreachable from every base and hospital, or no hospital reachable from it."""
-    nz = lay.n_zones
-    origins = np.arange(nz, nz + lay.n_hospitals + lay.n_bases)
-    hosp = np.arange(nz, nz + lay.n_hospitals)
-    to_zone = np.isfinite(tt[np.ix_(origins, np.arange(nz))]).any(0)
-    to_hosp = np.isfinite(tt[np.ix_(np.arange(nz), hosp)]).any(1)
-    return ~(to_zone & to_hosp)
+from src.planner.dispatch import cut_off_zones as cut_off  # noqa: E402  (shared definition)
 
 
 def diagnose_seed(ctx, a: Assumptions) -> dict:
