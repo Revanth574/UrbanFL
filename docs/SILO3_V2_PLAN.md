@@ -510,13 +510,20 @@ coordinates and OSM tags.
 - **Copernicus GLO-30 DEM: approved 2026-12-06 as a hazard-prior SENSITIVITY variant only.** The committed primary
   prior (Option A above) is unchanged.
   - **Variant:** depth = runup height H − ground elevation (instead of the distance taper).
-  - **Data:** one tile, `Copernicus_DSM_COG_10_S01_00_E119_00_DEM` (13.9 MB by HEAD request), which covers the
-    whole Palu xBD footprint. It is listed in the manifest as "awaits download approval" and has **not** been
-    downloaded.
-  - **Licence and attribution:** free licence. Any figure or table that uses it carries "© DLR e.V. 2010-2014 and ©
-    Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights
-    reserved". For derived products, the "produced using Copernicus WorldDEM-30" wording is checked against the
-    licence text before publication. Cite doi:10.5270/ESA-c5d3d65.
+  - **Data:** one tile, `Copernicus_DSM_COG_10_S01_00_E119_00_DEM`, which covers the whole Palu xBD footprint.
+    - Downloaded 2026-12-09 after your approval: 13,911,654 B, SHA-256 `c245f6da…55d1`, recorded in the manifest.
+    - It lives at `C:\data\external\copernicus_dem\`, outside the repo.
+    - **Not used by any code yet.** It is implemented as a hazard-prior sensitivity variant in Phase C, after
+      `planner-freeze`, and the frozen design does not include it.
+  - **Licence (read 2026-12-09):** "Licence for the use of the Copernicus WorldDEM-30", an annex to the ESA Copernicus
+    Contributing Mission data access licence (issue 21/02/2025).
+    - Free. Reproduction, distribution and adaptation are allowed. Use implies acceptance (Art. 1).
+    - Any figure or table derived from it carries the Art. 6(b) notice: "produced using Copernicus WorldDEM-30 ©
+      DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European
+      Union and ESA; all rights reserved".
+    - Redistributing the tile itself would need the Art. 6(a) notice and the Art. 6(c) liability sentence. Not
+      planned: the tile stays out of the repo.
+    - Cite doi:10.5270/ESA-c5d3d65.
   - **Known bias:** GLO-30 is a **surface** model (rooftops, trees), not bare ground. Elevations are too high in
     built-up and vegetated areas, so the variant's depth is biased **low** exactly where the buildings are. The bias
     is stated with every result of the variant.

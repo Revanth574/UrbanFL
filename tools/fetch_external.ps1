@@ -61,12 +61,15 @@ foreach ($t in @(@{ e = "E2020"; tile = "R9_C30" }, @{ e = "E2020"; tile = "R10_
 $items += @{ source = "fema_hazus"; file = "Hazus_6.1_Tsunami_Model_Technical_Manual.pdf"; url = "https://www.fema.gov/sites/default/files/documents/Hazus_6.1_Tsunami_Model_Technical_Manual.pdf"; licence = "FEMA publication ($PD)" }
 $items += @{ source = "papers"; file = "lahcene2021_nhess-21-2313-2021.pdf"; url = "https://nhess.copernicus.org/articles/21/2313/2021/nhess-21-2313-2021.pdf"; licence = "CC BY 4.0 (Lahcene et al. 2021, Nat. Hazards Earth Syst. Sci. 21, 2313-2344, doi:10.5194/nhess-21-2313-2021)" }
 # Copernicus DEM GLO-30 (user decision 2026-12-06): hazard-prior SENSITIVITY variant only; the primary prior is unchanged.
-# One 1x1 degree tile covers the Palu xBD footprint (lon 119.795-119.928, lat -0.990 to -0.703). Listed before download:
-# the download itself waits for explicit approval (13,911,654 B by HEAD request on 2026-12-06).
+# One 1x1 degree tile covers the Palu xBD footprint (lon 119.795-119.928, lat -0.990 to -0.703). Download approved by
+# the user on 2026-12-09 (13,911,654 B by HEAD request on 2026-12-06). Licence read before download (2026-12-09): ESA
+# Copernicus Contributing Mission data access licence (issue 21/02/2025), annex "Licence for the use of the Copernicus
+# WorldDEM-30" (COP-DEM-GLO-30-F): free; reproduction, distribution, adaptation allowed; use implies acceptance (Art. 1);
+# notices of Art. 6 (a)-(c) required. The S3 endpoint needs --ssl-no-revoke on this machine (curl exit 35 otherwise).
 $CopDem = "Copernicus_DSM_COG_10_S01_00_E119_00_DEM"
-$items += @{ source = "copernicus_dem"; file = "$CopDem.tif"; pending_approval = "13,911,654 B (HEAD 2026-12-06)";
+$items += @{ source = "copernicus_dem"; file = "$CopDem.tif"; curl_extra = "--ssl-no-revoke";
              url = "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/$CopDem/$CopDem.tif";
-             licence = "Copernicus DEM GLO-30 Public, free licence (ESA licence for Copernicus contributing-mission data; terms to be read before download). Required notice: '$([char]0xA9) DLR e.V. 2010-2014 and $([char]0xA9) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved' (derived products: 'produced using Copernicus WorldDEM-30' wording, to be checked against the licence). Research citation: doi:10.5270/ESA-c5d3d65. A surface model (DSM): includes buildings and vegetation" }
+             licence = "Copernicus DEM GLO-30 Public (COP-DEM-GLO-30-F), Licence for the use of the Copernicus WorldDEM-30 (annex to the ESA Copernicus Contributing Mission data access licence, issue 21/02/2025; read 2026-12-09): free; reproduction, distribution, communication to the public, adaptation allowed; use implies acceptance (Art. 1). Notice when distributing (Art. 6a): '$([char]0xA9) DLR e.V. 2010-2014 and $([char]0xA9) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved'. Adapted or modified data (Art. 6b): 'produced using Copernicus WorldDEM-30 $([char]0xA9) DLR e.V. 2010-2014 and $([char]0xA9) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved'. When redistributing (Art. 6c): 'The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30'. No implied endorsement (Art. 6d). Research citation: doi:10.5270/ESA-c5d3d65. A surface model (DSM): includes buildings and vegetation" }
 $manifestPath = Join-Path $Repo "docs\external_data_manifest.json"
 $old = @{}
 if (Test-Path $manifestPath) { (Get-Content $manifestPath -Raw | ConvertFrom-Json).entries | ForEach-Object { $old["$($_.source)/$($_.file)"] = $_ } }
@@ -109,7 +112,8 @@ foreach ($it in $items) {
                                  status = "not downloaded (access request pending owner approval)" })
         "manual $key"; continue
     }
-    curl.exe -sSL --fail --retry 5 --retry-delay 10 --retry-all-errors -o "$path.part" $it.url
+    $extra = @(); if ($it.curl_extra) { $extra = @($it.curl_extra) }
+    curl.exe -sSL --fail --retry 5 --retry-delay 10 --retry-all-errors @extra -o "$path.part" $it.url
     if ($LASTEXITCODE -ne 0) { Remove-Item "$path.part" -ErrorAction SilentlyContinue; $entries.Add([ordered]@{ source = $it.source; file = $it.file; url = $it.url; licence = $it.licence; status = "FAILED (curl exit $LASTEXITCODE)" }); "FAIL  $key"; continue }
     Move-Item -Force "$path.part" $path
     $entries.Add([ordered]@{ source = $it.source; file = $it.file; url = $it.url; licence = $it.licence; status = "downloaded";
