@@ -32,6 +32,7 @@ from src.planner import facilities as F
 from src.planner import hazard as Z
 from src.planner import occupancy as O
 from src.planner import roads as R
+from src.planner import summary as PS
 from src.planner.assumptions import SENSITIVE, Assumptions, as_record, fleet_size, scaled
 from src.planner.demand import by_zone, grid_zones, hazus_rates, one_hot, realise_patients
 from src.planner.dispatch import Layout, cut_off_zones
@@ -195,6 +196,12 @@ def cut_off_detection(S: dict) -> dict:
     return out
 
 
+def scarcity(zones: int, fleet: int, beds: int, patients_mean: float) -> dict:
+    """Resource scarcity of a region (output only, 2026-12-09): zones and patients per team, beds vs patients."""
+    return {"zones_per_team": zones / fleet, "patients_per_team": patients_mean / fleet, "beds_total": beds,
+            "patients_mean": patients_mean, "beds_per_patient": beds / patients_mean if patients_mean else None}
+
+
 def run_seed(ctx: Context, a: Assumptions, occupancy: str = "ghs", option: str = "A", curve: str = "lahcene") -> dict:
     reg = ctx.region
     S = setup_seed(ctx, a, occupancy, option, curve)
@@ -233,6 +240,7 @@ def run_seed(ctx: Context, a: Assumptions, occupancy: str = "ghs", option: str =
             "realised_patients_mean": float(np.mean([d.sum() for d in draws])),
             "hazard_prior_auc_major_destroyed": Z.auc(hz[:, 2] + hz[:, 3], md_true),
             "hazard_buildings_with_depth_gt0": int((depth > 0).sum()), "true_cut_off": cut_info,
+            "scarcity": scarcity(nz, fleet, int(beds.sum()), float(np.mean([d.sum() for d in draws]))),
             "occupancy_only_rate_mean": S["rate_mean_true"], "cut_off_detection": cut_off_detection(S),
             "results": summ}
 
@@ -328,7 +336,8 @@ def main() -> None:
                     "far_facilities": c.far_facilities, "hospital_cleaning": c.hosp.cleaning, "runups": c.runups}
                 for s, c in ctxs.items()}
     out = RESULTS_DIR / "silo3_plan" / a.event / "e2e"
-    write_metrics(out / "metrics.json",
+    pending = PS.STORE / out.relative_to(RESULTS_DIR.parent) / "detail.pending.json"     # full payload -> the store
+    write_metrics(pending,
                   {"labels": {"patients": "simulated (seeded Poisson draws from true damage)",
                               "demand": "Hazus EQ damage-state proxy (Palu 2018: earthquake + tsunami + liquefaction)",
                               "osm": "today's map, not 2018's", "hazard": "tsunami-only prior (runups + Lahcene)",
@@ -347,7 +356,8 @@ def main() -> None:
                                   "loops": LOOPS},
                   split_sizes={f"seed{s}": c.region.n for s, c in ctxs.items()}, runtime_s=time.perf_counter() - t0,
                   git_start=git)
-    print(f"wrote {out / 'metrics.json'}")
+    rec = PS.store_detail_and_write_summary(pending, out, RESULTS_DIR.parent)
+    print(f"wrote {out / 'metrics.json'} (summary); detail {rec['path']} ({rec['bytes']} B, sha256 {rec['sha256'][:12]})")
 
 
 if __name__ == "__main__":
