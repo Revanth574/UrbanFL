@@ -128,7 +128,10 @@ def road_beliefs(ctx, probs: np.ndarray, a: Assumptions) -> np.ndarray:
     return R.edge_minutes(ctx.net, a.speed_factor, a.impair_factor, imp, clo)
 
 
-def run_seed(ctx: Context, a: Assumptions, occupancy: str = "ghs", option: str = "A", curve: str = "lahcene") -> dict:
+def setup_seed(ctx: Context, a: Assumptions, occupancy: str = "ghs", option: str = "A",
+               curve: str = "lahcene") -> dict:
+    """Everything run_seed evaluates, for one seed and one variant: zones, layout, beds, fleet, true and believed
+    travel times, each input's beliefs and expected demand per zone, and the seeded patient draws."""
     reg = ctx.region
     occ = (ctx.occ_ghs if occupancy == "ghs" else ctx.occ_hh) * a.occupancy_factor
     rate = hazus_rates("URML") * a.casualty_rate_factor
@@ -157,8 +160,18 @@ def run_seed(ctx: Context, a: Assumptions, occupancy: str = "ghs", option: str =
             tt_plan[name] = R.travel_matrix(ctx.net, road_beliefs(ctx, p, a), places)
     draws = [by_zone(realise_patients(reg.state, occ, rate, seed=10_000 * reg.seed + d).astype(float), zone, nz)
              .round().astype(np.int64) for d in range(N_DRAWS)]
+    return {"occ": occ, "rate": rate, "zone": zone, "nz": nz, "lay": lay, "beds": beds, "fleet": fleet,
+            "truth": truth, "tt_true": tt_true, "depth": depth, "hz": hz, "beliefs": beliefs, "expected": expected,
+            "tt_plan": tt_plan, "draws": draws}
+
+
+def run_seed(ctx: Context, a: Assumptions, occupancy: str = "ghs", option: str = "A", curve: str = "lahcene") -> dict:
+    reg = ctx.region
+    S = setup_seed(ctx, a, occupancy, option, curve)
+    nz, lay, beds, fleet, tt_true, depth, hz = (S[k] for k in ("nz", "lay", "beds", "fleet", "tt_true", "depth", "hz"))
+    expected, draws = S["expected"], S["draws"]
     res = evaluate_plans(expected, draws, tt_true, lay, beds, fleet, a.on_scene_min, a.handover_min, RULES,
-                         seed=reg.seed, tt_plan=tt_plan)
+                         seed=reg.seed, tt_plan=S["tt_plan"])
     summ = {}
     for name in INPUTS:
         summ[name] = {}

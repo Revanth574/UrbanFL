@@ -217,7 +217,8 @@ def closed_loop(expected: np.ndarray, patients: np.ndarray, tt: np.ndarray, tt_b
             break
     return {"n_patients": int(np.sum(patients)), "treatment_min": np.sort(np.array(treated)),
             "wasted_trips": wasted, "no_bed": no_bed, "unreachable_visits": unreachable, "n_dispatches": dispatches,
-            "first_visit_min": first_visit, "zones_with_demand": np.flatnonzero(np.asarray(patients) > 0)}
+            "first_visit_min": first_visit, "zones_with_demand": np.flatnonzero(np.asarray(patients) > 0),
+            "never_picked_up_by_zone": left}
 
 
 def equity(run: dict, horizon_h: float | None = None) -> dict:
