@@ -431,22 +431,34 @@ User decisions of 2026-12-05. Everything below was committed before the first en
   - Neither source says where its boundary lines come from, and the timebox ended without a reconciliation.
   - **Cross-check (b) is therefore recorded as UNRESOLVED** at kecamatan level.
   - The city-level check stands: GHS-POP / BPS = 1.010 inside the OSM Kota Palu boundary (area ratio 0.97).
-- **Consequences (nothing changed yet; correction proposed for approval):**
+- **Consequences of the swap before it was corrected:**
   - **Primary occupancy (GHS-POP):** does not use kecamatan names. Not affected.
-  - **Household-size variant (`household_occupants`):** affected. 10,530 xBD buildings in true Palu Barat get
-    Ulujadi's 4.02 persons per household instead of 4.33 (−7%). 4,728 buildings in true Ulujadi get 4.33 instead of
-    4.02 (+8%). This touches one sensitivity variant (`occupancy_household_size`) of the Palu run of 2026-12-06.
+  - **Household-size variant (`household_occupants`):** affected. 10,530 xBD buildings in true Palu Barat got
+    Ulujadi's 4.02 persons per household instead of 4.33 (−7%). 4,728 buildings in true Ulujadi got 4.33 instead of
+    4.02 (+8%). This touched one sensitivity variant (`occupancy_household_size`) of the Palu run of 2026-12-06.
   - **Per-kecamatan rows of the occupancy check and the hospital table:** affected. The Palu Barat and Ulujadi rows
-    are swapped.
+    were swapped.
+- **Correction applied (decision of 2026-12-09):** a documented data correction in the boundary loader
+  (`src/planner/occupancy.py`, `KECAMATAN_RELABEL` / `load_kecamatan`).
+  - It is keyed on the OSM relation ids: 4274696, named "Palu Barat" in OSM, becomes Ulujadi; 4278549, named
+    "Ulujadi" in OSM, becomes Palu Barat.
+  - It checks the OSM name first, so a corrected OSM extract makes the loader fail instead of swapping the names back.
+    The test is `tests/test_kecamatan_relabel.py`.
+  - The occupancy check and the household-size variant both use it.
+  - The occupancy check was re-run at clean d8fb309 from the `UrbanFL-plan` worktree. Its household-variant inputs
+    over all event buildings: Palu Barat 10,530 xBD buildings × 4.33 persons per household, Ulujadi 4,728 × 4.02.
+    The planner records the per-seed counts under `context.<seed>.household_variant_inputs`.
+  - The residuals of finding 2 are unchanged. Cross-check (b) stays UNRESOLVED.
 
 **Hospitals per kecamatan: the cleaned OSM layer vs BPS Table 4.2.4 (2018 facility counts, not post-event status)**
 
-Rows are under the BPS names; the OSM label of the polygon is given where it differs (finding 1).
+From `results/silo3_plan/occupancy_check/palu-tsunami` (d8fb309, relabel applied). The listing has each hospital's
+coordinates and OSM tags.
 
-| BPS kecamatan | OSM hospitals in the polygon | BPS general hospitals | BPS maternity | BPS puskesmas |
+| kecamatan | OSM hospitals in the polygon | BPS general hospitals | BPS maternity | BPS puskesmas |
 |---|---|---|---|---|
-| Palu Barat (OSM "Ulujadi") | 1: RS Al-khairaat | 2 | 1 | 1 |
-| Ulujadi (OSM "Palu Barat") | 1: RS Anutapura | 0 | 0 | 1 |
+| Palu Barat (OSM relation 4278549) | 1: RS Al-khairaat | 2 | 1 | 1 |
+| Ulujadi (OSM relation 4274696) | 1: RS Anutapura | 0 | 0 | 1 |
 | Tatanga | 0 | 2 | 0 | 2 |
 | Palu Selatan | 1: Puskesmas Birobuli | 3 | 1 | 3 |
 | Palu Timur | 5: RS Annisa, RS Bhayangkara, RS Woodward, RS Budi Agung, one unnamed | 2 | 2 | 1 |
