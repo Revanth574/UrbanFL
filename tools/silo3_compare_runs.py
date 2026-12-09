@@ -195,7 +195,9 @@ def main() -> None:
     out.with_suffix(".json").write_text(json.dumps({"old": {"rev": a.old_rev, "path": a.old_path},
                                                     "new": {"path": a.new, "commit": new.get("git", {}).get("commit")},
                                                     **res}, indent=1), encoding="utf-8")
-    print(md)
+    print(f"wrote {out.with_suffix('.md')}: {len(res['headline_changed'])} headline numbers changed, "
+          f"{len(res['robust_conclusion_changes'])} robustness-table changes, "
+          f"{len(res['variant_sign_flips'])} variant sign flips")
 
 
 if __name__ == "__main__":
