@@ -26,7 +26,8 @@ from dataclasses import replace
 
 import numpy as np
 
-from src.fl.utils import RESULTS_DIR, add_threads_arg, apply_threads, require_clean_tree, write_metrics
+from src.fl.utils import (RESULTS_DIR, add_threads_arg, apply_threads, require_clean_tree, require_dedicated_worktree,
+                          write_metrics)
 from src.planner import facilities as F
 from src.planner import hazard as Z
 from src.planner import occupancy as O
@@ -228,10 +229,11 @@ def main() -> None:
     ap.add_argument("--event", default="palu-tsunami")
     ap.add_argument("--seeds", type=int, nargs="+", default=list(SEEDS))
     ap.add_argument("--allow-dirty", action="store_true")
+    ap.add_argument("--allow-main-tree", action="store_true", help="smoke only: run from the main checkout")
     add_threads_arg(ap)
     a = ap.parse_args()
     apply_threads(a.threads)
-    git = require_clean_tree(a.allow_dirty)
+    git = {**require_clean_tree(a.allow_dirty), **require_dedicated_worktree(a.allow_main_tree)}  # START provenance
     t0 = time.perf_counter()
     base = Assumptions()
     ctxs = {s: Context(a.event, s) for s in a.seeds}
@@ -276,7 +278,8 @@ def main() -> None:
                                   "inputs": INPUTS, "comparisons": COMPARISONS, "primary_outcomes": PRIMARY,
                                   "variants": [v for v, _ in variants(base)], "far_facility_m": FAR_FACILITY_M,
                                   "loops": LOOPS},
-                  split_sizes={f"seed{s}": c.region.n for s, c in ctxs.items()}, runtime_s=time.perf_counter() - t0)
+                  split_sizes={f"seed{s}": c.region.n for s, c in ctxs.items()}, runtime_s=time.perf_counter() - t0,
+                  git_start=git)
     print(f"wrote {out / 'metrics.json'}")
 
 

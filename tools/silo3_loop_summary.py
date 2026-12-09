@@ -31,16 +31,44 @@ def _ms(vals: list, nd: int = 2) -> str:
     return f"{np.mean(v):.{nd}f} ± {sd:.{nd}f}"
 
 
+def provenance(m: dict) -> tuple[dict, dict]:
+    """(start, write-time) git state. New runs: "git" is the start state and "git_at_write" the write-time state.
+    Runs before 2026-12-09 kept the start state in metrics.training_git and the write-time state in "git"."""
+    if "git_at_write" in m:
+        return m["git"], m["git_at_write"]
+    return m["metrics"]["training_git"], m["git"]
+
+
+def code_paths_changed(a: str, b: str, paths=("src", "experiments")) -> bool | None:
+    """Whether any file under `paths` differs between commits a and b (None if git cannot tell)."""
+    import subprocess
+    r = subprocess.run(["git", "diff", "--quiet", a, b, "--", *paths], cwd=REPO, capture_output=True)
+    return {0: False, 1: True}.get(r.returncode)
+
+
+def provenance_note(start: dict, write: dict) -> str:
+    if start["commit"] == write["commit"] and not write["dirty"]:
+        return "The tree did not change during the run."
+    ch = code_paths_changed(start["commit"], write["commit"])
+    what = {False: "no file under src/ or experiments/ differs between the two commits, so the code that ran is the "
+                   "start commit's", True: "files under src/ or experiments/ DIFFER between the two commits",
+            None: "git could not compare the two commits"}[ch]
+    return (f"Provenance note: the tree changed during the run (start {start['commit'][:7]}, write-time "
+            f"{write['commit'][:7]}, dirty at write: {write['dirty']}); {what}. The start commit is the provenance.")
+
+
 def summarise(m: dict) -> str:
     met, cfg = m["metrics"], m["config"]
     primary, inputs = cfg["primary_outcomes"], cfg["inputs"]
     default = met["variants"]["default"]["per_seed"]
     seeds = sorted(default, key=int)
+    start, write = provenance(m)
     L = [f"# Planner loop summary: {cfg['event']}", "",
          f"Source: `results/silo3_plan/{cfg['event']}/e2e/metrics.json`; run started at commit "
-         f"{met['training_git']['commit'][:7]} (dirty: {met['training_git']['dirty']}; the write-time record is "
-         f"{m['git']['commit'][:7]}, dirty: {m['git']['dirty']}); seeds {', '.join(seeds)}; {cfg['n_draws']} draws per seed, the same for every "
+         f"{start['commit'][:7]} (dirty: {start['dirty']}; the write-time record is "
+         f"{write['commit'][:7]}, dirty: {write['dirty']}); seeds {', '.join(seeds)}; {cfg['n_draws']} draws per seed, the same for every "
          f"input and loop; {len(met['variants'])} variants. Patients are simulated (seeded draws from the true damage).",
+         "", provenance_note(start, write),
          "", "## 1. Regret against the oracle of the same loop (default assumptions)", "",
          "Per seed: mean over draws. Shown: mean ± sd over seeds (sd with ddof = 1).", ""]
     for loop, label in LOOPS.items():

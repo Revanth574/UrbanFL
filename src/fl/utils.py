@@ -202,6 +202,27 @@ def git_info() -> dict:
         return {"commit": None, "dirty": None}
 
 
+def _git_dir_pair() -> tuple[str, str]:
+    def _git(*args: str) -> str:
+        return subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True).stdout.strip()
+    return (str(Path(REPO_ROOT, _git("rev-parse", "--git-dir")).resolve()),
+            str(Path(REPO_ROOT, _git("rev-parse", "--git-common-dir")).resolve()))
+
+
+def require_dedicated_worktree(allow_main_tree: bool = False) -> dict:
+    """
+    Run policy of 2026-12-09: every run launches from a dedicated linked worktree (C:/dev/UrbanFL-cpu, -gpu), never
+    from the checkout where commits are made, so no commit can land in the tree a run executes from. A linked worktree
+    has its own git dir, distinct from the repository's common git dir. Returns where the run executes.
+    """
+    git_dir, common = _git_dir_pair()
+    linked = git_dir != common
+    if not linked and not allow_main_tree:
+        raise RuntimeError(f"{REPO_ROOT} is the main checkout; launch runs from a dedicated clean worktree "
+                           "(git worktree add / checkout --detach <commit>) or pass --allow-main-tree.")
+    return {"tree": str(REPO_ROOT), "linked_worktree": linked}
+
+
 def require_clean_tree(allow_dirty: bool = False) -> dict:
     """Return git_info(); refuse to run (rule 4) if code differs from HEAD, unless explicitly allowed."""
     info = git_info()
@@ -228,15 +249,30 @@ def _jsonable(obj: Any) -> Any:
 
 
 def write_metrics(path: Path | str, metrics: dict, *, seed: int, config: dict,
-                  split_sizes: dict, runtime_s: float, timing: dict | None = None) -> Path:
+                  split_sizes: dict, runtime_s: float, timing: dict | None = None,
+                  git_start: dict | None = None) -> Path:
     """
     Write `metrics` plus the provenance CLAUDE.md rule 4 requires (git commit + dirty flag, seed, full config,
     split sizes, wall-clock runtime) to `path` (a metrics.json inside results/<experiment>/<run_id>/).
     `timing` (optional): further wall-clock measurements (e.g. per-round seconds). They differ on every run, so they
     go in a top-level "timing" block next to runtime_s, never inside `metrics` (the results).
+    `git_start` (optional): the git state captured when the run STARTED, from the tree that runs (require_clean_tree,
+    plus require_dedicated_worktree's record). When given, it is the run's provenance ("git"); the state at write time
+    goes in "git_at_write", and "tree_changed_during_run" says whether the two differ. Without it, "git" is the
+    write-time state, as before.
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    at_write = git_info()
+    if git_start is not None:
+        changed = (git_start.get("commit") != at_write["commit"]) or bool(at_write["dirty"])
+        git_block = {"git": {**git_start, "captured": "start"}, "git_at_write": {**at_write, "captured": "write"},
+                     "tree_changed_during_run": changed}
+        if changed:
+            print(f"warning: the tree changed during the run (start {str(git_start.get('commit'))[:7]}, "
+                  f"write {str(at_write['commit'])[:7]}, dirty at write: {at_write['dirty']})", flush=True)
+    else:
+        git_block = {"git": at_write}
     payload = {
         "metrics": metrics,
         "seed": seed,
@@ -245,7 +281,7 @@ def write_metrics(path: Path | str, metrics: dict, *, seed: int, config: dict,
         "runtime_s": round(runtime_s, 3),
         **({"timing": timing} if timing is not None else {}),
         "torch_threads": current_threads(),
-        "git": git_info(),
+        **git_block,
         "written_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "python": platform.python_version(),
     }

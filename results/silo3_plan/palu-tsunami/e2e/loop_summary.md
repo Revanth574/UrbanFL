@@ -2,6 +2,8 @@
 
 Source: `results/silo3_plan/palu-tsunami/e2e/metrics.json`; run started at commit 03774d0 (dirty: False; the write-time record is 7fe4d0a, dirty: True); seeds 0, 1, 2; 200 draws per seed, the same for every input and loop; 30 variants. Patients are simulated (seeded draws from the true damage).
 
+Provenance note: the tree changed during the run (start 03774d0, write-time 7fe4d0a, dirty at write: True); no file under src/ or experiments/ differs between the two commits, so the code that ran is the start commit's. The start commit is the provenance.
+
 ## 1. Regret against the oracle of the same loop (default assumptions)
 
 Per seed: mean over draws. Shown: mean ± sd over seeds (sd with ddof = 1).
