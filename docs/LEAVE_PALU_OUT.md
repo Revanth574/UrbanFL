@@ -1,6 +1,9 @@
 # Leave-Palu-out: plan and estimate (not launched)
 
-Status, 2026-12-06: **plan for approval. No code changes, no GPU run.** Estimates come from
+Status, 2026-12-09: **approved (16 GPU-h) once ≥ 20 GB are free; amended before any run** (occupancy_only in
+(b) and (c), scarcity statistics, comparisons 7–9; marked "amendment of 2026-12-09" below). No run yet.
+
+Status, 2026-12-06: plan for approval. No code changes, no GPU run. Estimates come from
 `tools/estimate_holdout_cost.py`, which reads only committed run records at `freeze-silo12` and the checkpoint store,
 and writes `results/holdout_cost/<event>/estimate.json`.
 
@@ -56,14 +59,28 @@ and writes `results/holdout_cost/<event>/estimate.json`.
 - **Inputs:**
   - the leave-Palu-out FedAvg and centralized models;
   - each of the 8 local models (mean, best and worst regret reported);
+  - **occupancy_only** (amendment of 2026-12-09): where people live, with the oracle's expected total and no damage
+    location, as defined in `SILO3_V2_PLAN.md` (pre-registered additions, item 1);
   - for reference, the same-disaster inputs, the hazard prior and the oracle.
 - **Loops:** closed loop primary, open loop as the ablation.
 
 **(c) Planner, full footprint.**
 - **Region:** every Palu xBD building (all 112 pairs).
-- **Inputs:** the leave-Palu-out inputs, the 8 local models, the hazard prior and the oracle. The same-disaster
-  models are excluded here because they trained on Palu tiles.
+- **Inputs:** the leave-Palu-out inputs, the 8 local models, **occupancy_only** (amendment of 2026-12-09), the
+  hazard prior and the oracle. The same-disaster models are excluded here because they trained on Palu tiles.
 - **Model:** the same planner (closed loop primary), 200 draws and 30 variants.
+
+**Planner version.** Both planner evaluations use the frozen design at the tag `planner-freeze-2` (data-only
+hospital cleaning after `planner-freeze`; no rule changes), unchanged.
+
+**Scarcity statistics (amendment of 2026-12-09), reported for every region in (b) and (c), per seed and variant.**
+The test regions of (b) and the full footprint of (c) differ in size, so regrets are read next to how scarce the
+response is:
+- zones per team (zones / fleet);
+- patients per team (mean patients over the 200 draws / fleet);
+- beds vs patients (total available beds, mean patients, and beds per patient).
+These are descriptive; no conclusion is drawn from them alone. They come from the planner's `scarcity` record
+(`experiments/silo3_plan.py::scarcity`), already written per seed.
 
 **Comparisons (pre-registered; regret against the oracle, primary outcomes as in `SILO3_V2_PLAN.md`).**
 1. Leave-Palu-out FedAvg vs the local models' mean.
@@ -73,6 +90,14 @@ and writes `results/holdout_cost/<event>/estimate.json`.
 5. The local models' mean vs the hazard prior.
 6. The cost of missing Palu labels: same-disaster X vs leave-Palu-out X, for X = FedAvg and centralized (planner
    (b) only).
+7. (amendment of 2026-12-09) Leave-Palu-out FedAvg vs occupancy_only.
+8. (amendment of 2026-12-09) Leave-Palu-out centralized vs occupancy_only.
+9. (amendment of 2026-12-09) The local models' mean vs occupancy_only, and the hazard prior vs occupancy_only.
+
+Comparisons 7–9 test whether any imagery-free input that knows where people live already does as well; in the
+same-disaster development run no imagery input robustly beat occupancy_only. They are reported in (b) and (c) with
+the same sign-robustness rule. The claim rule below is unchanged; its result is always shown next to comparisons
+7–9.
 
 **Reporting.**
 - **Imagery metrics:** mean ± sd over 3 seeds. With one event they are **descriptive** (`docs/paper/STATS_RULES.md`):
