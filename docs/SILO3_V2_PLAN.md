@@ -680,6 +680,14 @@ and every sign flip in the robustness tables are listed by `tools/silo3_compare_
 re-tagged `planner-freeze-2` ("data-only: hospital cleaning; no planner rule changes"); Harvey and the leave-Palu-out
 planner evaluations use `planner-freeze-2`.
 
+**Outcome** (run at clean 2b9dfae, results ae37af4; `results/silo3_plan/palu-tsunami/e2e/compare_80f24e5.md`):
+- 231 headline numbers changed, as expected with 12 teams and 60 beds instead of 13 and 65.
+- **No robustness verdict changed:** 87 of 180 comparisons hold in all variants, as before.
+- **One default sign flipped:** closed-loop FedAvg vs centralized, restricted mean 24 h, −0.22 → +0.42 min. It was
+  never robust.
+- **Diagnosis re-run at 2b9dfae:** the same mechanisms and counts. Development findings:
+  `docs/paper/silo3_dev_findings.md`.
+
 **Limitations (stated with every Palu planner result):**
 - **The OSM hospital layer is today's map (2026), not 2018's.** Inside Palu city it has 10 general hospitals after
   cleaning (counts per kecamatan in the occupancy check); the 25 km planning layer has 11 named general hospitals
