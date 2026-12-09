@@ -534,7 +534,8 @@ coordinates and OSM tags.
   2018's). Facilities and zones are snapped to the largest strongly connected component; unreachable pairs and
   facilities more than 500 m from the graph are reported.
 - **Hospitals:** OSM, cleaned by the stated rule; the BPS Table 4.2.4 comparison is in
-  `results/silo3_plan/occupancy_check`.
+  `results/silo3_plan/occupancy_check`. Since 2026-12-09 the rule also drops primary-care features (names starting
+  with "Puskesmas" or "Klinik") and flags unnamed hospital features that are kept (see "Data-only fix" below).
 - **Ambulance bases:** at the hospitals (assumption: OSM has no fire or ambulance stations in Palu).
 
 **Conclusion rule:** a comparison (e.g. "method A has lower regret than B") is reported only if its sign holds at the
@@ -657,6 +658,36 @@ Both changes are disclosed in the paper's methods. The open loop stays, as an ab
 occupancy_only, 200 draws, launched from the clean `UrbanFL-plan` worktree) is the last Palu design run. After it, the
 planner design is frozen at the tag `planner-freeze`. Harvey and the leave-Palu-out planner evaluations use it
 unchanged.
+
+### Data-only fix 2026-12-09: hospital cleaning (tag `planner-freeze-2`)
+
+**No planner rule changes.** The dispatch rules, inputs, outcomes, variants, draws, seeds and the conclusion rule are
+those of `planner-freeze`. Only the hospital input data changed.
+
+**Why.** The hospital list in the occupancy check showed that the cleaned OSM layer still held a primary-care
+centre, Puskesmas Birobuli (`node/1570532173`), tagged `amenity=hospital`. A puskesmas is a community health centre,
+not a hospital that receives ambulance patients. It was a base and a bed pool in the `planner-freeze` run (80f24e5).
+- **Rule added to `src/planner/facilities.py::clean_osm`:** drop features whose name starts with "Puskesmas" or
+  "Klinik" (case-insensitive; only a name *starting* with the word drops, so "RS Klinik Utama" stays). Dropped
+  features are listed with their OSM ids under `cleaning.primary_care_dropped`.
+- **Kept but flagged:** the unnamed hospital feature `way/1031524797` (identity unverified), listed under
+  `cleaning.flagged_unnamed_kept`.
+- **Effect on Palu:** 13 → 12 hospitals, so 12 ambulance bases, and the default fleet and bed pool shrink with them.
+
+**Re-run.** The Palu development run is repeated unchanged apart from the data, from the clean `UrbanFL-plan`
+worktree, with the summary/detail writer (`src/planner/summary.py`). Every headline number that changed vs 80f24e5
+and every sign flip in the robustness tables are listed by `tools/silo3_compare_runs.py`. The planner design is
+re-tagged `planner-freeze-2` ("data-only: hospital cleaning; no planner rule changes"); Harvey and the leave-Palu-out
+planner evaluations use `planner-freeze-2`.
+
+**Limitations (stated with every Palu planner result):**
+- **The OSM hospital layer is today's map (2026), not 2018's.** Inside Palu city it has 10 general hospitals after
+  cleaning (counts per kecamatan in the occupancy check); the 25 km planning layer has 11 named general hospitals
+  plus the flagged unnamed feature. BPS 2018 (Table 4.2.4) lists 12 hospitals in Palu; the OSM layer maps none in
+  Palu Selatan, Tatanga or Palu Utara.
+- **Post-earthquake hospital function is not modelled:** every hospital is assumed functional with its full bed
+  share. Hospitals damaged in the 2018 earthquake are not removed.
+- **Operator override** (marking a hospital closed, adding a field facility) is planned for the Phase E dashboard.
 
 ## 6. Next steps (when free commit memory > 3 GB; no planner code before approval)
 
